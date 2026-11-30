@@ -1,0 +1,368 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0C10B8F3E17771DC8227CC65 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8753AFE89AE8ECAA7B5CA16 /* SettingsView.swift */; };
+		18044F2C2B6C51B2A4C1DC68 /* IntruderCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6890F2A7E85161EE931D2CCB /* IntruderCamera.swift */; };
+		26C89A49198DE593EA8BACB4 /* Locker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949CCFA8C99EC9A048D35B43 /* Locker.swift */; };
+		39E6D8F345BBA6BB160EFA31 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F75BDAFA07A464149A1B407D /* main.swift */; };
+		850615796E0858F513D1DC42 /* UnlockSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB36CCC1439BF58A9253B468 /* UnlockSessions.swift */; };
+		8B041FED213537AA842DF61A /* PINStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC9329955A40BFCE393E821 /* PINStore.swift */; };
+		8CEA3FCF14D21F80FF7CC777 /* PINGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E685C4C7BE40E7A082241B /* PINGate.swift */; };
+		E1DDB30C99DB260A1F2F139F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BFEDC7C4F7CD9FECF1725E /* AppDelegate.swift */; };
+		E32EF5CBD98973ADA8F22C34 /* LockWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA3AE786DC3EA09E1AE7B5F /* LockWindowController.swift */; };
+		EDBB423DF26A91FB03A24444 /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B951BA14094A3E8FE9EFB897 /* StatusBarController.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		2F9AA542C017F5960703E061 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		3BC9329955A40BFCE393E821 /* PINStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PINStore.swift; sourceTree = "<group>"; };
+		3CA3AE786DC3EA09E1AE7B5F /* LockWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockWindowController.swift; sourceTree = "<group>"; };
+		56E0E82F611EBB03C37378CD /* make-app-bundle.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "make-app-bundle.sh"; sourceTree = "<group>"; };
+		6890F2A7E85161EE931D2CCB /* IntruderCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntruderCamera.swift; sourceTree = "<group>"; };
+		949CCFA8C99EC9A048D35B43 /* Locker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Locker.swift; sourceTree = "<group>"; };
+		B313167F8562E2BCDFF20A87 /* Latch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Latch.entitlements; sourceTree = "<group>"; };
+		B3BFEDC7C4F7CD9FECF1725E /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		B3D47939B64AB714A77BE7B7 /* Latch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Latch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B951BA14094A3E8FE9EFB897 /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
+		C9E685C4C7BE40E7A082241B /* PINGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PINGate.swift; sourceTree = "<group>"; };
+		DB36CCC1439BF58A9253B468 /* UnlockSessions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlockSessions.swift; sourceTree = "<group>"; };
+		E8753AFE89AE8ECAA7B5CA16 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F75BDAFA07A464149A1B407D /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		06743B4BB484C654D588CA1B = {
+			isa = PBXGroup;
+			children = (
+				B313167F8562E2BCDFF20A87 /* Latch.entitlements */,
+				2F9AA542C017F5960703E061 /* README.md */,
+				2B0E116D570AD5ACC5AED66D /* Scripts */,
+				14C4C1756AF1BAE4E6337863 /* Sources */,
+				749E19D29B7AED9B39AE8A4E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		14C4C1756AF1BAE4E6337863 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				97BF4FA07B3C67496FCD3FBB /* Latch */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		2B0E116D570AD5ACC5AED66D /* Scripts */ = {
+			isa = PBXGroup;
+			children = (
+				56E0E82F611EBB03C37378CD /* make-app-bundle.sh */,
+			);
+			path = Scripts;
+			sourceTree = "<group>";
+		};
+		749E19D29B7AED9B39AE8A4E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B3D47939B64AB714A77BE7B7 /* Latch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		97BF4FA07B3C67496FCD3FBB /* Latch */ = {
+			isa = PBXGroup;
+			children = (
+				B3BFEDC7C4F7CD9FECF1725E /* AppDelegate.swift */,
+				6890F2A7E85161EE931D2CCB /* IntruderCamera.swift */,
+				949CCFA8C99EC9A048D35B43 /* Locker.swift */,
+				3CA3AE786DC3EA09E1AE7B5F /* LockWindowController.swift */,
+				F75BDAFA07A464149A1B407D /* main.swift */,
+				C9E685C4C7BE40E7A082241B /* PINGate.swift */,
+				3BC9329955A40BFCE393E821 /* PINStore.swift */,
+				E8753AFE89AE8ECAA7B5CA16 /* SettingsView.swift */,
+				B951BA14094A3E8FE9EFB897 /* StatusBarController.swift */,
+				DB36CCC1439BF58A9253B468 /* UnlockSessions.swift */,
+			);
+			path = Latch;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8F9B92CB970C2A200A183731 /* Latch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 45241B6D24C60E89F78329AB /* Build configuration list for PBXNativeTarget "Latch" */;
+			buildPhases = (
+				60D06E997930ED1F2477B05D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Latch;
+			packageProductDependencies = (
+			);
+			productName = Latch;
+			productReference = B3D47939B64AB714A77BE7B7 /* Latch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		142ABB4EA93CAF49BB13C6B7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					8F9B92CB970C2A200A183731 = {
+						DevelopmentTeam = YZ36Z8GSEN;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = B030E58ABBC9A51D3313F010 /* Build configuration list for PBXProject "Latch" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 06743B4BB484C654D588CA1B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 749E19D29B7AED9B39AE8A4E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8F9B92CB970C2A200A183731 /* Latch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		60D06E997930ED1F2477B05D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E1DDB30C99DB260A1F2F139F /* AppDelegate.swift in Sources */,
+				18044F2C2B6C51B2A4C1DC68 /* IntruderCamera.swift in Sources */,
+				E32EF5CBD98973ADA8F22C34 /* LockWindowController.swift in Sources */,
+				26C89A49198DE593EA8BACB4 /* Locker.swift in Sources */,
+				8CEA3FCF14D21F80FF7CC777 /* PINGate.swift in Sources */,
+				8B041FED213537AA842DF61A /* PINStore.swift in Sources */,
+				0C10B8F3E17771DC8227CC65 /* SettingsView.swift in Sources */,
+				EDBB423DF26A91FB03A24444 /* StatusBarController.swift in Sources */,
+				850615796E0858F513D1DC42 /* UnlockSessions.swift in Sources */,
+				39E6D8F345BBA6BB160EFA31 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		072D06F0237BE1F3162B387A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		1EABF3C2E6B4ACED99F90DD0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		1FDC5B0F35548F088A56C886 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Latch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YZ36Z8GSEN;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Latch;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac.";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mlynn.latch;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		9FE7F4C076C5A1328F5D7828 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Latch.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YZ36Z8GSEN;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Latch;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac.";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mlynn.latch;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		45241B6D24C60E89F78329AB /* Build configuration list for PBXNativeTarget "Latch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1FDC5B0F35548F088A56C886 /* Debug */,
+				9FE7F4C076C5A1328F5D7828 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B030E58ABBC9A51D3313F010 /* Build configuration list for PBXProject "Latch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				072D06F0237BE1F3162B387A /* Debug */,
+				1EABF3C2E6B4ACED99F90DD0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 142ABB4EA93CAF49BB13C6B7 /* Project object */;
+}

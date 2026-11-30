@@ -1,0 +1,45 @@
+# Source of truth for Latch.xcodeproj. After editing, run: xcodegen
+name: Latch
+options:
+  bundleIdPrefix: com.mlynn
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+fileGroups:
+  - README.md
+  - Latch.entitlements
+  - Scripts
+targets:
+  Latch:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/Latch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mlynn.latch
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        INFOPLIST_KEY_CFBundleDisplayName: Latch
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSCameraUsageDescription: "Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac."
+        CODE_SIGN_ENTITLEMENTS: Latch.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "Apple Development"
+        DEVELOPMENT_TEAM: YZ36Z8GSEN
+        ENABLE_HARDENED_RUNTIME: YES
+        # The sandbox would stop Latch hiding other apps.
+        ENABLE_APP_SANDBOX: NO
+schemes:
+  Latch:
+    build:
+      targets:
+        Latch: all
+    run:
+      config: Debug
+    archive:
+      config: Release

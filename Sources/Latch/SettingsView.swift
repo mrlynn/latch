@@ -1,0 +1,257 @@
+import AppKit
+import AVFoundation
+import ApplicationServices
+import SwiftUI
+import ServiceManagement
+import UniformTypeIdentifiers
+
+struct SettingsView: View {
+    @ObservedObject var locker: Locker
+
+    @State private var currentPIN = ""
+    @State private var newPIN = ""
+    @State private var confirmPIN = ""
+    @State private var message = ""
+    @State private var touchIDEnabled = UserDefaults.standard.bool(forKey: "touchIDEnabled")
+    @State private var requirePINToQuit = UserDefaults.standard.bool(forKey: "requirePINToQuit")
+    @State private var intruderPhotoEnabled = IntruderCamera.isEnabled
+    @State private var cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var accessibilityTrusted = AXIsProcessTrusted()
+
+    var body: some View {
+        ScrollView {
+            content
+        }
+        .frame(width: 460, height: 580)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // Both can change in System Settings while this window is open.
+            accessibilityTrusted = AXIsProcessTrusted()
+            cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+        }
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Latch").font(.largeTitle).bold()
+
+            GroupBox("PIN") {
+                VStack(alignment: .leading, spacing: 8) {
+                    if PINStore.hasPIN() {
+                        SecureField("Current PIN", text: $currentPIN)
+                        SecureField("New PIN", text: $newPIN)
+                        SecureField("Confirm new PIN", text: $confirmPIN)
+                        Button("Change PIN", action: changePIN)
+                    } else {
+                        SecureField("New PIN (4 or more digits)", text: $newPIN)
+                        SecureField("Confirm PIN", text: $confirmPIN)
+                        Button("Set PIN", action: setPIN)
+                    }
+                    if !message.isEmpty {
+                        Text(message).foregroundColor(.red).font(.caption)
+                    }
+                }
+                .padding(4)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Picker("Ask again", selection: $locker.relockPolicy) {
+                    ForEach(RelockPolicy.choices, id: \.self) { policy in
+                        Text(policy.title).tag(policy)
+                    }
+                }
+                .fixedSize()
+                Text(relockExplanation)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Toggle("Unlock with Touch ID", isOn: $touchIDEnabled)
+                .onChange(of: touchIDEnabled) { value in
+                    UserDefaults.standard.set(value, forKey: "touchIDEnabled")
+                }
+            Toggle("Require PIN to quit Latch", isOn: $requirePINToQuit)
+                .onChange(of: requirePINToQuit) { value in
+                    UserDefaults.standard.set(value, forKey: "requirePINToQuit")
+                }
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Take a photo after 2 failed attempts in a row", isOn: $intruderPhotoEnabled)
+                    .onChange(of: intruderPhotoEnabled) { value in
+                        UserDefaults.standard.set(value, forKey: IntruderCamera.enabledKey)
+                        IntruderCamera.requestAccessIfNeeded {
+                            cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
+                        }
+                    }
+                if intruderPhotoEnabled {
+                    Text(photoExplanation)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if IntruderCamera.isSupported, cameraStatus == .denied {
+                        Button("Open Camera Settings", action: openCameraSettings)
+                    }
+                }
+            }
+            Toggle("Open at login", isOn: $launchAtLogin)
+                .onChange(of: launchAtLogin) { value in
+                    toggleLogin(value)
+                }
+
+            if !accessibilityTrusted {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Latch works best with Accessibility access, so it can hide locked apps reliably.")
+                        .font(.caption)
+                    Button("Open Accessibility Settings", action: openAccessibilitySettings)
+                }
+            }
+
+            GroupBox("Locked apps") {
+                VStack(alignment: .leading, spacing: 8) {
+                    if locker.protectedApps.isEmpty {
+                        Text("No apps locked yet. Add one below.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    } else {
+                        ForEach(locker.protectedApps) { app in
+                            HStack {
+                                Image(nsImage: app.icon)
+                                    .resizable()
+                                    .frame(width: 20, height: 20)
+                                Text(app.name)
+                                Spacer()
+                                Button("Remove") {
+                                    locker.removeApp(bundleIdentifier: app.bundleIdentifier)
+                                }
+                            }
+                        }
+                    }
+                    Button("Add App…", action: addApp)
+                }
+                .padding(4)
+            }
+
+            Text("Latch is a deterrent, not security. Anyone who can quit Latch or kill it in Activity Monitor bypasses it. Keep FileVault on and your account password strong.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+        .padding(20)
+    }
+
+    private var relockExplanation: String {
+        switch locker.relockPolicy {
+        case .session:
+            return "An unlocked app stays unlocked until it quits, or the Mac locks, sleeps or starts the screen saver."
+        case .afterMinutes:
+            return "The time starts when you switch away from the app. It also locks when it quits, or the Mac locks, sleeps or starts the screen saver."
+        case .everyTime:
+            return "An app locks again each time you switch back to it."
+        }
+    }
+
+    private var photoExplanation: String {
+        guard IntruderCamera.isSupported else {
+            return "Not available in this build: the camera needs Latch to run as Latch.app."
+        }
+        switch cameraStatus {
+        case .denied, .restricted:
+            return "Latch does not have camera access, so no photos are taken."
+        default:
+            return "Saved in ~/.latch/photos. The camera's indicator light still comes on."
+        }
+    }
+
+    private func setPIN() {
+        guard newPIN.count >= 4 else {
+            message = "PIN needs at least 4 digits."
+            return
+        }
+        guard newPIN == confirmPIN else {
+            message = "PINs do not match."
+            return
+        }
+        if PINStore.setPIN(newPIN) {
+            message = ""
+            newPIN = ""
+            confirmPIN = ""
+        } else {
+            message = "Could not save the PIN. Check Keychain access."
+        }
+    }
+
+    private func changePIN() {
+        guard !currentPIN.isEmpty else {
+            message = "Enter your current PIN."
+            return
+        }
+        switch PINGate.shared.check(currentPIN, context: "latch-settings") {
+        case .correct: break
+        case .wrong:
+            message = "Current PIN is wrong."
+            return
+        case .lockedOut:
+            message = "Too many attempts. Try again in 30 seconds."
+            return
+        }
+        guard newPIN.count >= 4 else {
+            message = "PIN needs at least 4 digits."
+            return
+        }
+        guard newPIN == confirmPIN else {
+            message = "PINs do not match."
+            return
+        }
+        if PINStore.setPIN(newPIN) {
+            message = ""
+            currentPIN = ""
+            newPIN = ""
+            confirmPIN = ""
+        } else {
+            message = "Could not save the PIN. Check Keychain access."
+        }
+    }
+
+    private func toggleLogin(_ enabled: Bool) {
+        // Also called when the toggle is set to match the system; do nothing then.
+        guard enabled != (SMAppService.mainApp.status == .enabled) else { return }
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            message = "Could not change the login item: \(error.localizedDescription)"
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+        }
+    }
+
+    private func addApp() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [UTType.applicationBundle]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        if panel.runModal() == .OK {
+            for url in panel.urls {
+                if let id = Bundle(url: url)?.bundleIdentifier {
+                    locker.addApp(bundleIdentifier: id)
+                }
+            }
+        }
+    }
+
+    private func openCameraSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func openAccessibilitySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}

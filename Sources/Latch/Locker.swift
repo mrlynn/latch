@@ -1,0 +1,348 @@
+import AppKit
+import ApplicationServices
+
+/// A protected app, resolved from its bundle identifier.
+struct ProtectedApp: Identifiable, Hashable {
+    let bundleIdentifier: String
+    var id: String { bundleIdentifier }
+
+    var name: String {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier),
+           let bundle = Bundle(url: url),
+           let name = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String {
+            return name
+        }
+        return bundleIdentifier
+    }
+
+    var icon: NSImage {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
+            return NSWorkspace.shared.icon(forFile: url.path)
+        }
+        return NSImage()
+    }
+}
+
+/// Watches for protected apps coming to the front, hides them, and shows
+/// the lock window. Unlocking unhides the app and brings it back.
+///
+/// This is a deterrent for casual access on an unlocked Mac, not security:
+/// anyone who can quit Latch (or kill it in Activity Monitor) bypasses it.
+final class Locker: ObservableObject {
+    @Published private(set) var protectedApps: [ProtectedApp] = []
+
+    /// How long unlocked apps stay unlocked. Changing it ends every session,
+    /// so loosening it does not open apps that were due to lock.
+    @Published var relockPolicy: RelockPolicy {
+        didSet {
+            guard relockPolicy != oldValue else { return }
+            UserDefaults.standard.set(relockPolicy.storedValue, forKey: Self.relockKey)
+            sessions.endAll()
+        }
+    }
+
+    private static let relockKey = "relockPolicy"
+    private let defaultsKey = "protectedBundleIdentifiers"
+    private var pendingApp: NSRunningApplication?
+    private var isLocked = false
+    private var sessions = UnlockSessions()
+    private var observers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
+    private var isScreenLocked = false
+    private lazy var lockWindow = LockWindowController(locker: self)
+    /// Until then, another app coming to the front is taken to be macOS
+    /// picking a successor for the app we just hid, not the user switching.
+    private var ignoreSwitchesUntil = Date.distantPast
+    /// Windows we minimized ourselves, so unlocking restores only those.
+    private var minimizedWindows: [pid_t: [AXUIElement]] = [:]
+
+    init() {
+        relockPolicy = RelockPolicy(storedValue: UserDefaults.standard.object(forKey: Self.relockKey) as? Int)
+        load()
+    }
+
+    func start() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        observe(workspace, NSWorkspace.didActivateApplicationNotification) { $0.handleActivation($1) }
+        observe(workspace, NSWorkspace.didDeactivateApplicationNotification) { $0.handleDeactivation($1) }
+        observe(workspace, NSWorkspace.didTerminateApplicationNotification) { $0.handleTermination($1) }
+
+        // Leaving the Mac ends every unlock session. The screen saver and
+        // display sleep count on their own: macOS may lock only some time
+        // after they start, or not at all.
+        let distributed = DistributedNotificationCenter.default()
+        let wentAway = [
+            (workspace, NSWorkspace.willSleepNotification),
+            (workspace, NSWorkspace.screensDidSleepNotification),
+            (workspace, NSWorkspace.sessionDidResignActiveNotification),
+            (distributed, Notification.Name("com.apple.screensaver.didstart"))
+        ]
+        let cameBack = [
+            (workspace, NSWorkspace.didWakeNotification),
+            (workspace, NSWorkspace.screensDidWakeNotification),
+            (workspace, NSWorkspace.sessionDidBecomeActiveNotification),
+            (distributed, Notification.Name("com.apple.screensaver.didstop"))
+        ]
+        for (center, name) in wentAway {
+            observe(center, name) { locker, _ in locker.endSessionsAndHide() }
+        }
+        for (center, name) in cameBack {
+            observe(center, name) { locker, _ in locker.lockAfterReturn() }
+        }
+        observe(distributed, Notification.Name("com.apple.screenIsLocked")) { locker, _ in
+            locker.isScreenLocked = true
+            locker.endSessionsAndHide()
+        }
+        observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) { locker, _ in
+            locker.isScreenLocked = false
+            locker.lockAfterReturn()
+        }
+
+        // A protected app may already be frontmost when Latch starts.
+        lockFrontmostIfNeeded()
+    }
+
+    private func observe(
+        _ center: NotificationCenter, _ name: Notification.Name,
+        _ handler: @escaping (Locker, Notification) -> Void
+    ) {
+        let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+            if let self { handler(self, note) }
+        }
+        observers.append((center, token))
+    }
+
+    func stop() {
+        observers.forEach { $0.center.removeObserver($0.token) }
+        observers.removeAll()
+        Array(minimizedWindows.keys).forEach(restoreMinimizedWindows)
+    }
+
+    // MARK: - Protected apps
+
+    func isProtected(_ bundleIdentifier: String) -> Bool {
+        protectedApps.contains { $0.bundleIdentifier == bundleIdentifier }
+    }
+
+    func addApp(bundleIdentifier: String) {
+        guard !isProtected(bundleIdentifier) else { return }
+        protectedApps.append(ProtectedApp(bundleIdentifier: bundleIdentifier))
+        save()
+    }
+
+    func removeApp(bundleIdentifier: String) {
+        protectedApps.removeAll { $0.bundleIdentifier == bundleIdentifier }
+        save()
+        // Adding it back later must not find it still unlocked.
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier) {
+            sessions.end(app.processIdentifier)
+        }
+        // Do not leave an app we no longer protect stuck behind the card.
+        if let app = pendingApp, app.bundleIdentifier == bundleIdentifier {
+            isLocked = false
+            pendingApp = nil
+            dismissLockWindow()
+            restoreMinimizedWindows(of: app.processIdentifier)
+            app.unhide()
+        }
+    }
+
+    // MARK: - Locking
+
+    /// Hides every running protected app now. The frontmost one gets the
+    /// lock window; the rest lock when they are next activated.
+    func lockAllNow() {
+        // Without a PIN there would be no way to unlock again.
+        guard PINStore.hasPIN() else { return }
+        sessions.endAll()
+        for app in NSWorkspace.shared.runningApplications {
+            guard let id = app.bundleIdentifier, isProtected(id) else { continue }
+            if app.processIdentifier == NSWorkspace.shared.frontmostApplication?.processIdentifier {
+                lock(app)
+            } else {
+                conceal(app)
+            }
+        }
+    }
+
+    func unlock() {
+        guard let app = pendingApp else { return }
+        sessions.unlock(app.processIdentifier)
+        isLocked = false
+        pendingApp = nil
+        dismissLockWindow()
+        restoreMinimizedWindows(of: app.processIdentifier)
+        app.unhide()
+        if #available(macOS 14, *) {
+            NSApp.yieldActivation(to: app)
+            app.activate()
+        } else {
+            app.activate(options: [.activateIgnoringOtherApps])
+        }
+        // Activation is only a request; ask LaunchServices if it was ignored.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            guard !app.isTerminated, !app.isActive, let url = app.bundleURL else { return }
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = true
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+        }
+    }
+
+    /// Closes the prompt without unlocking. The app stays hidden and is asked
+    /// about again the next time it comes to the front.
+    func cancelUnlock() {
+        guard let app = pendingApp else { return }
+        isLocked = false
+        pendingApp = nil
+        dismissLockWindow()
+        conceal(app)
+    }
+
+    func dismissLockWindow() {
+        lockWindow.hide()
+    }
+
+    // MARK: - Private
+
+    private func handleActivation(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              let id = app.bundleIdentifier else { return }
+        // Ignore our own activation; the lock window belongs to us.
+        if app.processIdentifier == ProcessInfo.processInfo.processIdentifier { return }
+        // Still unlocked, which includes the activation unlocking just caused.
+        let mustLock = isProtected(id) && !isUnlocked(app)
+        if !mustLock { sessions.enter(app.processIdentifier) }
+        let causedByHiding = isLocked && Date() < ignoreSwitchesUntil
+            && app.processIdentifier != pendingApp?.processIdentifier
+        if causedByHiding {
+            // Keep the card for the app the user actually opened.
+            if mustLock { conceal(app) }
+            lockWindow.bringToFront()
+        } else if mustLock {
+            lock(app)
+        } else if isLocked, app.activationPolicy == .regular {
+            // Background agents (the Touch ID dialog among them) do not count
+            // as switching away.
+            // The user switched to something else while locked. Hide the
+            // card, keep the protected app hidden. It locks again on return.
+            dismissLockWindow()
+        }
+    }
+
+    private func handleDeactivation(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+        sessions.leave(app.processIdentifier)
+    }
+
+    private func isUnlocked(_ app: NSRunningApplication) -> Bool {
+        sessions.isUnlocked(app.processIdentifier, policy: relockPolicy)
+    }
+
+    /// For when no activation is coming to lock the app already in front:
+    /// Latch just started, or the Mac woke up or was unlocked.
+    private func lockFrontmostIfNeeded() {
+        // Behind the login screen; done once that is gone.
+        guard !isScreenLocked,
+              let front = NSWorkspace.shared.frontmostApplication,
+              let id = front.bundleIdentifier, isProtected(id), !isUnlocked(front) else { return }
+        lock(front)
+    }
+
+    /// The user left the Mac. Apps are hidden now, not just locked, so their
+    /// windows cannot be read behind another app by whoever comes back.
+    private func endSessionsAndHide() {
+        sessions.endAll()
+        hideLockedApps()
+    }
+
+    /// Hides again in case hiding did not take while the screen was off, and
+    /// asks for the PIN if a protected app is in front.
+    private func lockAfterReturn() {
+        guard !isScreenLocked else { return }
+        lockFrontmostIfNeeded()
+        hideLockedApps()
+    }
+
+    private func hideLockedApps() {
+        // Without a PIN nothing is ever locked.
+        guard PINStore.hasPIN() else { return }
+        for app in NSWorkspace.shared.runningApplications where !app.isHidden {
+            guard let id = app.bundleIdentifier, isProtected(id), !isUnlocked(app) else { continue }
+            conceal(app)
+        }
+    }
+
+    private func handleTermination(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+        minimizedWindows[app.processIdentifier] = nil
+        sessions.end(app.processIdentifier)
+        if app.processIdentifier == pendingApp?.processIdentifier {
+            isLocked = false
+            pendingApp = nil
+            dismissLockWindow()
+        }
+    }
+
+    private func lock(_ app: NSRunningApplication) {
+        // Without a PIN there would be no way to unlock again.
+        guard PINStore.hasPIN() else { return }
+        sessions.end(app.processIdentifier)
+        pendingApp = app
+        isLocked = true
+        conceal(app)
+        lockWindow.show(for: app)
+    }
+
+    /// Hides the app. A freshly launched app can ignore the first request, so
+    /// this checks back, and minimizes its windows if hiding keeps failing.
+    private func conceal(_ app: NSRunningApplication, attempt: Int = 0) {
+        ignoreSwitchesUntil = Date().addingTimeInterval(1.0)
+        app.hide()
+        if attempt >= 2 { minimizeWindows(of: app.processIdentifier) }
+        guard attempt < 6 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self, !app.isTerminated, !app.isHidden,
+                  let id = app.bundleIdentifier, self.isProtected(id) else { return }
+            // Unlocked in the meantime.
+            if self.isUnlocked(app) { return }
+            self.conceal(app, attempt: attempt + 1)
+        }
+    }
+
+    /// Undo minimizeWindows(of:): without this, an app locked via the
+    /// Accessibility fallback comes back with its windows still minimized.
+    private func restoreMinimizedWindows(of pid: pid_t) {
+        guard let windows = minimizedWindows.removeValue(forKey: pid) else { return }
+        for window in windows {
+            AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+        }
+    }
+
+    /// Fallback if hiding did not take: minimize the app's windows via
+    /// Accessibility. Skipped silently when access has not been granted.
+    private func minimizeWindows(of pid: pid_t) {
+        guard AXIsProcessTrusted() else { return }
+        let element = AXUIElementCreateApplication(pid)
+        // Do not let an unresponsive app freeze Latch.
+        AXUIElementSetMessagingTimeout(element, 0.5)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXWindowsAttribute as CFString, &value) == .success,
+              let windows = value as? [AXUIElement] else { return }
+        for window in windows {
+            var minimized: CFTypeRef?
+            AXUIElementCopyAttributeValue(window, kAXMinimizedAttribute as CFString, &minimized)
+            if (minimized as? Bool) == true { continue }
+            if AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanTrue) == .success {
+                minimizedWindows[pid, default: []].append(window)
+            }
+        }
+    }
+
+    private func load() {
+        let ids = UserDefaults.standard.stringArray(forKey: defaultsKey) ?? []
+        protectedApps = ids.map(ProtectedApp.init)
+    }
+
+    private func save() {
+        UserDefaults.standard.set(protectedApps.map(\.bundleIdentifier), forKey: defaultsKey)
+    }
+}

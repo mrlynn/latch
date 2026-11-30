@@ -1,0 +1,301 @@
+import AppKit
+import LocalAuthentication
+import QuartzCore
+
+/// A panel that takes keyboard input even when macOS declines to make Latch
+/// the active app (activation is only a request since macOS 14).
+private final class LockPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
+/// The prompt shown when a protected app comes to the front. It floats
+/// above other apps (including full-screen ones) until the app is unlocked,
+/// the app quits, or the user cancels or switches to something else.
+///
+/// Laid out to match the system's permission dialogs (NSAlert metrics). It is
+/// not an NSAlert because that is modal and needs Latch to be the active app.
+///
+/// One controller lives as long as the Locker. PINGate keeps the failure count.
+final class LockWindowController: NSWindowController {
+    private weak var locker: Locker?
+    private var app: NSRunningApplication?
+    private var touchIDContext: LAContext?
+
+    private let iconView = NSImageView()
+    private let titleLabel = NSTextField(wrappingLabelWithString: "")
+    private let messageLabel = NSTextField(wrappingLabelWithString: "")
+    private let pinField = NSSecureTextField()
+    private let unlockButton = NSButton(title: "Unlock", target: nil, action: nil)
+    private let touchIDButton = NSButton(title: "Use Touch ID", target: nil, action: nil)
+    private let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
+    private let buttons = NSStackView()
+
+    private static let width: CGFloat = 260
+    private static let prompt = "Enter your Latch PIN to allow access."
+    /// macOS 26 alerts are left-aligned glass; earlier ones are centered.
+    private static var isGlass: Bool {
+        if #available(macOS 26, *) { return true }
+        return false
+    }
+
+    init(locker: Locker) {
+        self.locker = locker
+        let window = LockPanel(
+            contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 240),
+            styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        // Above normal windows, below the system Touch ID dialog.
+        window.level = .modalPanel
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.hidesOnDeactivate = false
+        window.isReleasedWhenClosed = false
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        super.init(window: window)
+        buildUI()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func show(for app: NSRunningApplication) {
+        // Already up for this app: bring it forward, but keep what was typed
+        // and any Touch ID prompt in progress.
+        if window?.isVisible == true, self.app?.processIdentifier == app.processIdentifier {
+            bringToFront()
+            return
+        }
+        cancelTouchID()
+        prepare(for: app, touchID: UserDefaults.standard.bool(forKey: "touchIDEnabled") && Self.canUseTouchID)
+        window?.center()
+        bringToFront()
+        if !touchIDButton.isHidden {
+            attemptTouchID()
+        } else {
+            window?.makeFirstResponder(pinField)
+        }
+    }
+
+    /// Fills in the prompt for an app, without putting it on screen.
+    func prepare(for app: NSRunningApplication, touchID: Bool) {
+        self.app = app
+        pinField.stringValue = ""
+        titleLabel.stringValue = "“\(app.localizedName ?? "App")” is locked by Latch."
+        messageLabel.stringValue = Self.prompt
+        iconView.image = app.icon
+        touchIDButton.isHidden = !touchID
+        layoutButtons()
+    }
+
+    func bringToFront() {
+        NSApp.activate(ignoringOtherApps: true)
+        window?.orderFrontRegardless()
+        window?.makeKey()
+    }
+
+    func hide() {
+        cancelTouchID()
+        pinField.stringValue = ""
+        window?.orderOut(nil)
+    }
+
+    private func buildUI() {
+        guard let window else { return }
+        let contentView = makeBackground(in: window)
+        let alignment: NSTextAlignment = Self.isGlass ? .natural : .center
+
+        titleLabel.font = .boldSystemFont(ofSize: 13)
+        messageLabel.font = .systemFont(ofSize: Self.isGlass ? 13 : 11)
+        for label in [titleLabel, messageLabel] {
+            label.alignment = alignment
+            label.isSelectable = false
+        }
+        iconView.imageScaling = .scaleProportionallyUpOrDown
+
+        pinField.placeholderString = "PIN"
+        pinField.target = self
+        pinField.action = #selector(unlockWithPIN)
+        // Only Return submits; clicking Cancel must not count as an attempt.
+        pinField.cell?.sendsActionOnEndEditing = false
+
+        unlockButton.action = #selector(unlockWithPIN)
+        unlockButton.keyEquivalent = "\r"
+        touchIDButton.action = #selector(touchIDTapped)
+        cancelButton.action = #selector(cancel)
+        cancelButton.keyEquivalent = "\u{1b}"
+        for button in [unlockButton, touchIDButton, cancelButton] {
+            button.target = self
+            button.bezelStyle = .rounded
+            button.controlSize = .large
+            button.setContentHuggingPriority(.init(1), for: .horizontal)
+        }
+        buttons.spacing = 8
+        buttons.distribution = .fillEqually
+
+        let views: [NSView] = [iconView, titleLabel, messageLabel, pinField, buttons]
+        for view in views {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            contentView.addSubview(view)
+        }
+        for label in [titleLabel, messageLabel] {
+            label.preferredMaxLayoutWidth = Self.width - 40
+        }
+        func inset(_ view: NSView, by margin: CGFloat) -> [NSLayoutConstraint] {
+            [view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: margin),
+             view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -margin)]
+        }
+        let iconPosition = Self.isGlass
+            ? iconView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20)
+            : iconView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor)
+        NSLayoutConstraint.activate(
+            inset(titleLabel, by: 20) + inset(messageLabel, by: 20) + inset(pinField, by: 16) + inset(buttons, by: 16) + [
+                contentView.widthAnchor.constraint(equalToConstant: Self.width),
+                iconPosition,
+                iconView.widthAnchor.constraint(equalToConstant: 64),
+                iconView.heightAnchor.constraint(equalToConstant: 64),
+                iconView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 20),
+                titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 16),
+                messageLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 10),
+                pinField.topAnchor.constraint(equalTo: messageLabel.bottomAnchor, constant: 16),
+                pinField.heightAnchor.constraint(equalToConstant: 24),
+                buttons.topAnchor.constraint(equalTo: pinField.bottomAnchor, constant: 16),
+                buttons.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -16)
+            ]
+        )
+    }
+
+    /// The system's alert background: Liquid Glass on macOS 26, a blurred
+    /// material before that. Returns the view to put the controls in.
+    private func makeBackground(in window: NSWindow) -> NSView {
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            let glass = NSGlassEffectView()
+            let content = NSView()
+            glass.contentView = content
+            glass.cornerRadius = 26
+            window.contentView = glass
+            return content
+        }
+        #endif
+        let blur = NSVisualEffectView()
+        blur.material = .popover
+        blur.state = .active
+        window.contentView = blur
+        return blur
+    }
+
+    /// Two buttons sit side by side, three are stacked, as in system alerts.
+    private func layoutButtons() {
+        buttons.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let stacked = !touchIDButton.isHidden
+        buttons.orientation = stacked ? .vertical : .horizontal
+        // Stacked buttons must fill the width; `.width` does that when vertical.
+        buttons.alignment = stacked ? .width : .centerY
+        let order = stacked ? [unlockButton, touchIDButton, cancelButton] : [cancelButton, unlockButton]
+        order.forEach(buttons.addArrangedSubview)
+        resizeToFit()
+    }
+
+    /// Grows or shrinks from the top edge.
+    private func resizeToFit() {
+        guard let window, let content = window.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        let height = content.fittingSize.height
+        var frame = window.frame
+        frame.origin.y += frame.height - height
+        frame.size = NSSize(width: Self.width, height: height)
+        window.setFrame(frame, display: true)
+    }
+
+    @objc private func unlockWithPIN() {
+        let pin = pinField.stringValue
+        guard !pin.isEmpty else { return }
+        switch PINGate.shared.check(pin, context: context) {
+        case .correct: locker?.unlock()
+        case .wrong: fail("Wrong PIN. Try again.")
+        case .lockedOut: fail("Too many attempts. Try again in 30 seconds.")
+        }
+    }
+
+    @objc private func cancel() {
+        locker?.cancelUnlock()
+    }
+
+    private var context: String { app?.bundleIdentifier ?? "unknown-app" }
+
+    private static var canUseTouchID: Bool {
+        LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+    }
+
+    @objc private func touchIDTapped() {
+        attemptTouchID()
+    }
+
+    private func cancelTouchID() {
+        touchIDContext?.invalidate()
+        touchIDContext = nil
+    }
+
+    private func attemptTouchID() {
+        cancelTouchID()
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else {
+            // Biometrics unavailable right now; fall back to the PIN field.
+            touchIDButton.isHidden = true
+            layoutButtons()
+            window?.makeFirstResponder(pinField)
+            return
+        }
+        touchIDContext = context
+        context.evaluatePolicy(
+            .deviceOwnerAuthenticationWithBiometrics,
+            localizedReason: "Unlock \(app?.localizedName ?? "this app")"
+        ) { [weak self] success, error in
+            DispatchQueue.main.async {
+                // A cancelled prompt must not unlock a different app.
+                guard let self, self.touchIDContext === context else { return }
+                self.touchIDContext = nil
+                if success {
+                    PINGate.shared.touchIDSucceeded()
+                    self.locker?.unlock()
+                } else {
+                    // Not for a cancelled prompt or a choice to use the PIN.
+                    if let code = (error as? LAError)?.code,
+                       code == .authenticationFailed || code == .biometryLockout {
+                        PINGate.shared.touchIDRejected(context: self.context)
+                    }
+                    self.window?.makeFirstResponder(self.pinField)
+                }
+            }
+        }
+    }
+
+    private func fail(_ message: String) {
+        pinField.stringValue = ""
+        messageLabel.stringValue = message
+        resizeToFit()
+        shake()
+        window?.makeFirstResponder(pinField)
+    }
+
+    /// The system's "that was wrong" gesture.
+    private func shake() {
+        guard let window, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        let origin = window.frame.origin
+        let animation = CAKeyframeAnimation()
+        animation.values = [0, -8, 8, -8, 8, -4, 0].map {
+            NSValue(point: NSPoint(x: origin.x + $0, y: origin.y))
+        }
+        animation.duration = 0.35
+        window.animations = ["frameOrigin": animation]
+        window.animator().setFrameOrigin(origin)
+    }
+}
