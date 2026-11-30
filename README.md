@@ -200,14 +200,20 @@ Latch is a deterrent, not security.
 ## Sharing it
 
 Latch is not sandboxed and is not in the App Store, which is what lets it
-hide other apps. Before sharing it with anyone, sign it with your
-Developer ID and notarize it:
+hide other apps. To share it, build with Developer ID, then notarize:
 
 ```sh
-codesign --force --options runtime --entitlements Latch.entitlements --sign "Developer ID Application: Your Name" Latch.app
-xcrun notarytool submit Latch.app --keychain-profile "notary" --wait
-xcrun stapler staple Latch.app
+sh Scripts/make-release-app.sh
+ditto -c -k --keepParent Release/Latch.app Release/Latch.zip
+xcrun notarytool submit Release/Latch.zip --keychain-profile "notary" --wait
+xcrun stapler staple Release/Latch.app
 ```
+
+Developer ID builds use iCloud's production environment, development builds
+(Xcode and `make-cloud-app.sh`) use the development one, and alerts do not
+cross between them. For alerts with a Developer ID build, deploy the schema to
+production in CloudKit Console, and install Latch Remote from TestFlight or as
+an Ad Hoc build.
 
 ## Files
 
