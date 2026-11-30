@@ -24,6 +24,7 @@ struct SettingsView: View {
     @State private var cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var restartIfKilled = RestartGuard.isWanted
     @State private var restartNeedsApproval = RestartGuard.needsApproval
+    @State private var restartUnwatched = RestartGuard.isUnwatched
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var accessibilityTrusted = AXIsProcessTrusted()
 
@@ -36,6 +37,7 @@ struct SettingsView: View {
             // Both can change in System Settings while this window is open.
             accessibilityTrusted = AXIsProcessTrusted()
             restartNeedsApproval = RestartGuard.needsApproval
+            restartUnwatched = RestartGuard.isUnwatched
             cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }
@@ -152,7 +154,7 @@ struct SettingsView: View {
                     }
                 Text(restartExplanation)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(restartUnwatched ? .orange : .secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if restartNeedsApproval {
                     Button("Open Login Items Settings", action: RestartGuard.openLoginItemsSettings)
@@ -279,6 +281,9 @@ struct SettingsView: View {
         if restartNeedsApproval {
             return "Waiting for you to allow Latch in the background in System Settings, then reopen Latch."
         }
+        if restartUnwatched {
+            return "Not working: macOS is not running this copy of Latch, so it would not come back. If this lasts more than a minute, turn it off and on again."
+        }
         return "Also opens Latch at login. Quitting from the menu still works. Changing this restarts Latch and locks your apps."
     }
 
@@ -300,6 +305,7 @@ struct SettingsView: View {
             }
             restartIfKilled = RestartGuard.isWanted
             restartNeedsApproval = RestartGuard.needsApproval
+            restartUnwatched = RestartGuard.isUnwatched
         }
     }
 

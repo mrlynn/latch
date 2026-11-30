@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         requestAccessibilityIfNeeded()
         IntruderCamera.requestAccessIfNeeded()
         AlertSender.shared.start()
+        RestartGuard.repairIfNeeded()
         // First run: there is no PIN yet, so open Settings to set one.
         if !PINStore.hasPIN() {
             openSettings()

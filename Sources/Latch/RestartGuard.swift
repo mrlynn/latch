@@ -12,6 +12,7 @@ enum RestartGuard {
     private static let plistName = "\(label).plist"
     private static let enabledKey = "restartIfKilled"
     private static let pathKey = "restartAgentPath"
+    private static let repairDelay: TimeInterval = 15
     private static var service: SMAppService { .agent(plistName: plistName) }
 
     /// Set while a copy that is being replaced quits, which needs no PIN
@@ -29,6 +30,12 @@ enum RestartGuard {
     static var isWanted: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
 
     static var needsApproval: Bool { isWanted && service.status == .requiresApproval }
+
+    /// Wanted and allowed, yet launchd is not running this copy, so a kill
+    /// would not be undone.
+    static var isUnwatched: Bool {
+        isSupported && isWanted && !isActive && !isBeingDebugged && service.status != .requiresApproval
+    }
 
     /// True if launchd started this process, so a kill will be undone.
     static var isActive: Bool {
@@ -60,6 +67,25 @@ enum RestartGuard {
         guard service.status == .enabled else { return false }
         if otherCopy == nil { kickstart() }
         return wait(5) { otherCopy != nil }
+    }
+
+    /// Call once Latch is up. launchd refuses a copy signed differently from
+    /// the one registered, so after replacing Latch with one it needs
+    /// registering again. But macOS only learns the new signature when launchd
+    /// retries the failed launch, 10 seconds later; registering sooner repeats
+    /// the old one. So Latch protects first and hands over later.
+    static func repairIfNeeded(attempts: Int = 3) {
+        guard attempts > 0, isUnwatched else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + repairDelay) {
+            guard isUnwatched else { return }
+            registerAgain()
+            if service.status == .enabled {
+                if otherCopy == nil { kickstart() }
+                quitOnceReplaced()
+            }
+            // Still here if that failed.
+            if !isHandingOver { repairIfNeeded(attempts: attempts - 1) }
+        }
     }
 
     // MARK: - Settings
@@ -108,13 +134,21 @@ enum RestartGuard {
         try service.register()
     }
 
+    private static func registerAgain() {
+        // Registering before the old one is gone fails.
+        var isGone = false
+        service.unregister { _ in DispatchQueue.main.async { isGone = true } }
+        _ = wait(3) { isGone }
+        try? register()
+    }
+
     private static func kickstart() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
         process.arguments = ["kickstart", "gui/\(getuid())/\(label)"]
         process.standardError = FileHandle.nullDevice
+        // Not waited for: it can block for 10 seconds if the launch fails.
         try? process.run()
-        process.waitUntilExit()
     }
 
     /// Keeps running if no replacement shows up.

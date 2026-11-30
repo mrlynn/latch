@@ -39,6 +39,9 @@ Changing it locks everything again.
 - "Restart Latch if it is killed" (off by default) has launchd bring Latch
   back after a force quit or crash, with everything locked. Keep Latch.app in
   `/Applications` before turning it on.
+  If you replace Latch with a copy signed differently, quit it first, then open
+  the new one: it takes about 20 seconds to set this up again, then restarts and
+  locks your apps.
 - Launch at login via SMAppService.
 
 ## Build and run
