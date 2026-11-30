@@ -33,6 +33,7 @@ final class LockWindowController: NSWindowController {
     private let qrView = NSImageView()
     private let entry = NSStackView()
     private let phone = PhoneUnlock()
+    private let cover = ScreenCover()
     private var isShowingCode = false
     private let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
     private let buttons = NSStackView()
@@ -63,22 +64,26 @@ final class LockWindowController: NSWindowController {
         window.isMovableByWindowBackground = true
         super.init(window: window)
         buildUI()
+        cover.onClick = { [weak self] in self?.bringToFront() }
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func show(for app: NSRunningApplication) {
+    /// `opened` means someone just went to the app, rather than Latch locking
+    /// one that was already in front.
+    func show(for app: NSRunningApplication, opened: Bool) {
         // Already up for this app: bring it forward, but keep what was typed
         // and any Touch ID prompt in progress.
         if window?.isVisible == true, self.app?.processIdentifier == app.processIdentifier {
             bringToFront()
             return
         }
+        if opened { SecurityEvents.opened(app) }
         cancelTouchID()
         prepare(for: app, touchID: UserDefaults.standard.bool(forKey: "touchIDEnabled") && Self.canUseTouchID)
-        window?.center()
+        center()
         bringToFront()
         if !touchIDButton.isHidden {
             attemptTouchID()
@@ -100,7 +105,26 @@ final class LockWindowController: NSWindowController {
         layoutButtons()
     }
 
+    /// In the middle of the display in use.
+    private func center() {
+        guard let window else { return }
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else {
+            return window.center()
+        }
+        window.setFrameOrigin(NSPoint(
+            x: (screen.frame.midX - window.frame.width / 2).rounded(),
+            y: (screen.frame.midY - window.frame.height / 2).rounded()
+        ))
+    }
+
+    /// Covers the screen before there is anything else to show.
+    func coverScreen() {
+        cover.show()
+    }
+
     func bringToFront() {
+        cover.show()
         NSApp.activate(ignoringOtherApps: true)
         window?.orderFrontRegardless()
         window?.makeKey()
@@ -109,6 +133,7 @@ final class LockWindowController: NSWindowController {
     func hide() {
         cancelTouchID()
         endPhoneUnlock()
+        cover.hide()
         pinField.stringValue = ""
         window?.orderOut(nil)
     }

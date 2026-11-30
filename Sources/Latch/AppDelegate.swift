@@ -12,7 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UserDefaults.standard.register(defaults: [
             "touchIDEnabled": true,
             "requirePINToQuit": true,
-            IntruderCamera.enabledKey: true
+            ScreenCover.enabledKey: true,
+            AlertSender.photosKey: true
         ])
         // Before anything can lock an app or show a window.
         if RestartGuard.shouldYieldAtLaunch() { exit(0) }
@@ -23,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         locker.start()
         requestAccessibilityIfNeeded()
         IntruderCamera.requestAccessIfNeeded()
+        AlertSender.shared.start()
         // First run: there is no PIN yet, so open Settings to set one.
         if !PINStore.hasPIN() {
             openSettings()
@@ -34,6 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func openSettings() {
+        // The cover would be in front of it. The app stays locked.
+        locker.cancelUnlock()
         if let window = settingsWindow {
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)

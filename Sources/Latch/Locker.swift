@@ -241,7 +241,7 @@ final class Locker: ObservableObject {
             if mustLock { conceal(app) }
             lockWindow.bringToFront()
         } else if mustLock {
-            lock(app)
+            lock(app, opened: true)
         } else if isLocked, app.activationPolicy == .regular {
             // Background agents (the Touch ID dialog among them) do not count
             // as switching away.
@@ -314,14 +314,15 @@ final class Locker: ObservableObject {
         }
     }
 
-    private func lock(_ app: NSRunningApplication) {
+    private func lock(_ app: NSRunningApplication, opened: Bool = false) {
         // Without a PIN there would be no way to unlock again.
         guard PINStore.hasPIN() else { return }
         sessions.end(app.processIdentifier)
         pendingApp = app
         isLocked = true
+        lockWindow.coverScreen()
         conceal(app)
-        lockWindow.show(for: app)
+        lockWindow.show(for: app, opened: opened)
     }
 
     /// Hides the app and keeps it hidden. Hiding once is not enough: an app

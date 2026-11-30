@@ -8,6 +8,8 @@ options:
 fileGroups:
   - README.md
   - Latch.entitlements
+  - LatchCloud.entitlements
+  - LatchRemote.entitlements
   - Scripts
 targets:
   Latch:
@@ -34,7 +36,7 @@ targets:
         INFOPLIST_FILE: Latch-Info.plist
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Latch listens for your paired iPhone while an unlock code is on screen."
         INFOPLIST_KEY_NSCameraUsageDescription: "Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac."
-        CODE_SIGN_ENTITLEMENTS: Latch.entitlements
+        CODE_SIGN_ENTITLEMENTS: LatchCloud.entitlements
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
         DEVELOPMENT_TEAM: YZ36Z8GSEN
@@ -51,6 +53,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mlynn.latch.remote
+        CODE_SIGN_ENTITLEMENTS: LatchRemote.entitlements
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"

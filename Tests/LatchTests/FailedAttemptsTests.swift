@@ -65,3 +65,26 @@ final class IntruderPhotosTests: XCTestCase {
         XCTAssertFalse(IntruderCamera.isSupported)
     }
 }
+
+final class PhotoModeTests: XCTestCase {
+    private let suite = "PhotoModeTests-\(UUID().uuidString)"
+    private lazy var defaults = UserDefaults(suiteName: suite)!
+
+    override func tearDown() { defaults.removePersistentDomain(forName: suite) }
+
+    func testDefaultsToFailures() {
+        XCTAssertEqual(PhotoMode.load(from: defaults), .afterFailures)
+    }
+
+    func testKeepsTheOldSettingWhenItWasOff() {
+        defaults.set(false, forKey: "intruderPhotoEnabled")
+        XCTAssertEqual(PhotoMode.load(from: defaults), .off)
+        PhotoMode.everyAccess.save(to: defaults)
+        XCTAssertEqual(PhotoMode.load(from: defaults), .everyAccess)
+    }
+
+    func testOldSettingOnMeansFailuresOnly() {
+        defaults.set(true, forKey: "intruderPhotoEnabled")
+        XCTAssertEqual(PhotoMode.load(from: defaults), .afterFailures)
+    }
+}

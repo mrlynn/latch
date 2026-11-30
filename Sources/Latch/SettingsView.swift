@@ -14,7 +14,10 @@ struct SettingsView: View {
     @State private var message = ""
     @State private var touchIDEnabled = UserDefaults.standard.bool(forKey: "touchIDEnabled")
     @State private var requirePINToQuit = UserDefaults.standard.bool(forKey: "requirePINToQuit")
-    @State private var intruderPhotoEnabled = IntruderCamera.isEnabled
+    @State private var coverScreen = UserDefaults.standard.bool(forKey: ScreenCover.enabledKey)
+    @State private var alertMode = AlertMode.load()
+    @State private var alertPhotos = UserDefaults.standard.bool(forKey: AlertSender.photosKey)
+    @State private var photoMode = PhotoMode.load()
     @State private var cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var restartIfKilled = RestartGuard.isWanted
     @State private var restartNeedsApproval = RestartGuard.needsApproval
@@ -75,27 +78,62 @@ struct SettingsView: View {
                 .onChange(of: touchIDEnabled) { value in
                     UserDefaults.standard.set(value, forKey: "touchIDEnabled")
                 }
+            Toggle("Cover the screen while locked", isOn: $coverScreen)
+                .onChange(of: coverScreen) { value in
+                    UserDefaults.standard.set(value, forKey: ScreenCover.enabledKey)
+                }
             Toggle("Require PIN to quit Latch", isOn: $requirePINToQuit)
                 .onChange(of: requirePINToQuit) { value in
                     UserDefaults.standard.set(value, forKey: "requirePINToQuit")
                 }
             VStack(alignment: .leading, spacing: 4) {
-                Toggle("Take a photo after 2 failed attempts in a row", isOn: $intruderPhotoEnabled)
-                    .onChange(of: intruderPhotoEnabled) { value in
-                        UserDefaults.standard.set(value, forKey: IntruderCamera.enabledKey)
-                        IntruderCamera.requestAccessIfNeeded {
-                            cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
-                        }
+                Picker("Take a photo", selection: $photoMode) {
+                    ForEach(PhotoMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
                     }
-                if intruderPhotoEnabled {
+                }
+                .fixedSize()
+                .onChange(of: photoMode) { mode in
+                    mode.save()
+                    IntruderCamera.requestAccessIfNeeded {
+                        cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
+                    }
+                }
+                if photoMode != .off {
                     Text(photoExplanation)
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if FileManager.default.fileExists(atPath: IntruderPhotos.directory.path) {
+                        Button("Show Photos") { NSWorkspace.shared.open(IntruderPhotos.directory) }
+                    }
                     if IntruderCamera.isSupported, cameraStatus == .denied {
                         Button("Open Camera Settings", action: openCameraSettings)
                     }
                 }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Picker("Alert my iPhone", selection: $alertMode) {
+                    ForEach(AlertMode.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .fixedSize()
+                .disabled(!AlertSender.isSupported)
+                .onChange(of: alertMode) { mode in
+                    mode.save()
+                    AlertSender.shared.settingsChanged()
+                }
+                if alertMode != .off {
+                    Toggle("Include the photo, if one is taken", isOn: $alertPhotos)
+                        .onChange(of: alertPhotos) { value in
+                            UserDefaults.standard.set(value, forKey: AlertSender.photosKey)
+                        }
+                }
+                Text(alertExplanation)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Restart Latch if it is killed", isOn: $restartIfKilled)
@@ -177,8 +215,23 @@ struct SettingsView: View {
         case .denied, .restricted:
             return "Latch does not have camera access, so no photos are taken."
         default:
-            return "Saved in ~/.latch/photos. The camera's indicator light still comes on."
+            let note = "Saved in ~/.latch/photos. The camera's indicator light still comes on."
+            return photoMode == .everyAccess ? note + " This includes you, and photos are kept until you delete them." : note
         }
+    }
+
+    private var alertExplanation: String {
+        if !AlertSender.isSupported {
+            return "Not available in this build: it needs Latch to be signed for iCloud."
+        }
+        if alertMode == .off {
+            return "Alerts go through your own iCloud, so they reach your iPhone anywhere."
+        }
+        if let problem = AlertSender.shared.problem {
+            return "The last alert could not be sent and will be retried: \(problem)"
+        }
+        let note = "Turn on alerts in Latch Remote too, on an iPhone with the same iCloud account."
+        return alertMode == .everyAccess ? note + " Includes when you open an app yourself." : note
     }
 
     private var restartExplanation: String {

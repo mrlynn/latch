@@ -1,6 +1,35 @@
 import AVFoundation
 import Foundation
 
+/// When to take a photo.
+enum PhotoMode: String, CaseIterable {
+    case off
+    case afterFailures
+    /// Whenever someone opens a locked app, and after failures too.
+    case everyAccess
+
+    private static let key = "photoMode"
+    /// The on/off setting this replaced.
+    private static let oldKey = "intruderPhotoEnabled"
+
+    var title: String {
+        switch self {
+        case .off: return "Never"
+        case .afterFailures: return "After 2 failed attempts"
+        case .everyAccess: return "Every time a locked app is opened"
+        }
+    }
+
+    static func load(from defaults: UserDefaults = .standard) -> PhotoMode {
+        if let mode = defaults.string(forKey: key).flatMap(PhotoMode.init) { return mode }
+        return defaults.object(forKey: oldKey) as? Bool == false ? .off : .afterFailures
+    }
+
+    func save(to defaults: UserDefaults = .standard) {
+        defaults.set(rawValue, forKey: Self.key)
+    }
+}
+
 /// Where intruder photos go: ~/.latch/photos, readable only by this user.
 enum IntruderPhotos {
     static let directory = FileManager.default.homeDirectoryForCurrentUser
@@ -34,7 +63,6 @@ enum IntruderPhotos {
 /// the camera indicator; apps cannot turn that off.
 final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
     static let shared = IntruderCamera()
-    static let enabledKey = "intruderPhotoEnabled"
 
     /// Cameras start dark; give exposure time to settle.
     private static let warmUp: TimeInterval = 1.2
@@ -45,6 +73,7 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
     // Touched only on `queue`.
     private var session: AVCaptureSession?
     private var context = ""
+    private var onSaved: (URL) -> Void = { _ in }
 
     /// macOS kills a process that uses the camera without a usage description,
     /// which the bare binary from `swift run` or Package.swift does not have.
@@ -53,7 +82,7 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
             && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
     }
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
+    static var isEnabled: Bool { PhotoMode.load() != .off }
 
     /// Asks ahead of time. Asking at the first failure would show the person
     /// at the keyboard a camera prompt.
@@ -63,10 +92,21 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
         AVCaptureDevice.requestAccess(for: .video) { _ in DispatchQueue.main.async(execute: completion) }
     }
 
-    func capture(context: String) {
+    /// Someone opened a locked app, whether or not they go on to unlock it.
+    func captureAccess(context: String, onSaved: @escaping (URL) -> Void) {
+        guard PhotoMode.load() == .everyAccess else { return }
+        capture(context: "opened-\(context)", onSaved: onSaved)
+    }
+
+    func captureFailure(context: String, onSaved: @escaping (URL) -> Void) {
+        capture(context: "failed-\(context)", onSaved: onSaved)
+    }
+
+    /// `onSaved` runs on the main queue, if a photo was saved.
+    private func capture(context: String, onSaved: @escaping (URL) -> Void) {
         guard Self.isSupported, Self.isEnabled,
               AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
-        queue.async { self.start(context: context) }
+        queue.async { self.start(context: context, onSaved: onSaved) }
     }
 
     /// Built-in first, then USB. Skips iPhones, which light up and chime, and
@@ -82,7 +122,7 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
         return devices.first { $0.transportType == builtIn } ?? devices.first { $0.transportType == usb }
     }
 
-    private func start(context: String) {
+    private func start(context: String, onSaved: @escaping (URL) -> Void) {
         // A capture already under way shows the same person.
         guard session == nil, let camera = Self.camera(),
               let input = try? AVCaptureDeviceInput(device: camera) else { return }
@@ -94,6 +134,7 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
         session.addOutput(output)
         self.session = session
         self.context = context
+        self.onSaved = onSaved
         session.startRunning()
         queue.asyncAfter(deadline: .now() + Self.warmUp) {
             guard self.session === session, output.connection(with: .video) != nil else { return }
@@ -115,8 +156,11 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
         queue.async {
             guard let session = self.session, session.outputs.contains(output) else { return }
             if let data {
-                do { try IntruderPhotos.save(data, context: self.context) }
-                catch { NSLog("Latch: could not save photo: %@", error.localizedDescription) }
+                do {
+                    let url = try IntruderPhotos.save(data, context: self.context)
+                    let onSaved = self.onSaved
+                    DispatchQueue.main.async { onSaved(url) }
+                } catch { NSLog("Latch: could not save photo: %@", error.localizedDescription) }
             }
             self.stop(session)
         }

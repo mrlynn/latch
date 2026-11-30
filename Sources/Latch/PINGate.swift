@@ -48,14 +48,14 @@ final class PINGate {
             attempts.recordSuccess()
             return .correct
         }
-        if attempts.recordWrongPIN() { IntruderCamera.shared.capture(context: context) }
+        if attempts.recordWrongPIN() { SecurityEvents.failed(context: context) }
         return attempts.isLockedOut() ? .lockedOut : .wrong
     }
 
     /// macOS reports this only after rejecting several fingers in a row, so a
     /// single report already counts as repeated failure.
     func touchIDRejected(context: String) {
-        IntruderCamera.shared.capture(context: context)
+        SecurityEvents.failed(context: context)
     }
 
     /// Touch ID or a paired iPhone.

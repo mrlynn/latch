@@ -21,12 +21,19 @@ Changing it locks everything again.
 - PIN is stored as a salted, stretched hash in the Keychain, never in plain
   text. There is no PIN recovery by design.
 - Touch ID unlock is offered automatically when enabled.
+- While the prompt is up, a frosted cover hides every display. Cancel, Esc or
+  switching to another app removes it. Turn it off with "Cover the screen
+  while locked" in Settings.
 - A paired iPhone can unlock too: choose Use iPhone, scan the QR code with the
   Latch Remote app, and approve with Face ID.
 - Five wrong PINs locks every PIN prompt for 30 seconds.
+- "Take a photo" in Settings can be never, after 2 failed attempts (the
+  default), or every time a locked app is opened, before anything is typed.
+  Opening an app that is still unlocked takes none. The last choice includes
+  you and adds up; nothing is deleted for you.
 - After 2 failed attempts in a row (and every 2 after that), Latch takes a
   photo with no window or sound and saves it in `~/.latch/photos`. A rejected
-  Touch ID prompt counts too. Turn it off in Settings.
+  Touch ID prompt counts too. File names start with `opened` or `failed`.
 - Quitting Latch can require the PIN, so someone cannot just quit the
   locker to get in.
 - "Restart Latch if it is killed" (off by default) has launchd bring Latch
@@ -94,6 +101,31 @@ guest or office networks block devices from seeing each other. Being on the
 same network does not prove the phone is beside the Mac, so only approve a
 code you scanned yourself.
 
+## Alerts on your iPhone
+
+Latch can alert your iPhone when someone fails to unlock an app, or every time
+a locked app is opened, with the photo if one is taken. Off by default. The
+alert goes through your own iCloud, so the phone can be anywhere.
+
+1. Sign in to your developer account in Xcode > Settings > Accounts.
+2. Run `sh Scripts/make-cloud-app.sh` and use that `Latch.app`. The plain
+   `make-app-bundle.sh` build works, but without alerts.
+3. Run the `LatchRemote` scheme on your iPhone, open Alerts and turn it on.
+4. On the Mac, choose when under "Alert my iPhone" in Settings.
+
+Both devices need the same iCloud account. Details and limits:
+
+- Alerts are kept on disk while the Mac is offline and sent later. Someone who
+  turns off the network first delays them, and Latch cannot report that the
+  Mac went offline.
+- Apple does not promise that a notification arrives at once, or at all.
+- The app's name, Mac's name, time and any photo go to your private iCloud
+  database and stay until you delete them in Latch Remote. The text of the
+  notification passes through Apple's push service.
+- "Every time" includes you.
+- Builds signed for development use iCloud's development environment. Before
+  distributing a build, deploy the schema to production in CloudKit Console.
+
 ## Honest limits
 
 Latch is a deterrent, not security.
@@ -116,7 +148,8 @@ Latch is a deterrent, not security.
   can open or delete the photos. Check your local rules before photographing
   other people.
 - A locked app that is launching can flash on screen for a fraction of a
-  second before Latch hides it.
+  second before Latch hides it. The screen cover hides that flash, but not from
+  tools that record a single window.
 - The lock card floats above everything, including full-screen apps. If
   that annoys you, the lock still holds: the protected app stays hidden
   until you unlock it.
@@ -128,8 +161,10 @@ Latch is a deterrent, not security.
 - Photos of failed attempts: `~/.latch/photos`, readable only by you.
 - Paired iPhones and the Mac's signing key: Keychain, service
   `com.mlynn.latch`, accounts `phones` and `mac-identity`.
-- No account, no server, no analytics. The only network use is answering a
-  paired iPhone on the local network while a code is on screen.
+- Alerts waiting to be sent: `~/Library/Application Support/Latch`.
+- No server of ours and no analytics. The network is used to answer a paired
+  iPhone on the local network while a code is on screen and, only if you turn
+  on alerts, to save them to your iCloud.
 
 ## Sharing it
 
@@ -153,6 +188,8 @@ xcrun stapler staple Latch.app
 - `Sources/Latch/LockWindowController.swift` - the lock card, Touch ID, PIN.
 - `Sources/Latch/RestartGuard.swift` - restart after a kill, via launchd.
 - `LaunchAgents` - the launchd agent that goes inside `Latch.app`.
+- `Sources/Latch/ScreenCover.swift` - the frosted cover behind the prompt.
+- `Sources/Latch/Alert*.swift`, `SecurityEvents.swift` - iPhone alerts.
 - `Sources/Latch/PINGate.swift` - checks PINs, counts failures.
 - `Sources/Latch/IntruderCamera.swift` - the photo after failed attempts.
 - `Sources/Latch/PINPrompt.swift` - the PIN alert for quitting and adding a phone.

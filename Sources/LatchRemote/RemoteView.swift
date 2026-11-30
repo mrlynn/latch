@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RemoteView: View {
     @ObservedObject var model: RemoteModel
+    @ObservedObject var alerts: AlertsModel
     @State private var isScanning = false
 
     var body: some View {
@@ -21,6 +22,14 @@ struct RemoteView: View {
                     Text(model.macs.isEmpty
                          ? "On your Mac, open Latch Settings, choose Add iPhone, then scan the code."
                          : "On your Mac, choose Use iPhone in the Latch prompt, then scan the code.")
+                }
+                Section {
+                    NavigationLink {
+                        AlertsView(model: alerts)
+                    } label: {
+                        Label("Alerts", systemImage: "bell")
+                            .badge(alerts.isEnabled ? "On" : "Off")
+                    }
                 }
                 if !model.macs.isEmpty {
                     Section("Macs") {
