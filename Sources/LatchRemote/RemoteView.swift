@@ -1,0 +1,100 @@
+import SwiftUI
+
+struct RemoteView: View {
+    @ObservedObject var model: RemoteModel
+    @State private var isScanning = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let notice = model.notice {
+                    Section {
+                        Label(notice.text, systemImage: notice.isError ? "exclamationmark.triangle" : "checkmark.circle")
+                            .foregroundStyle(notice.isError ? Color.red : Color.green)
+                    }
+                }
+                Section {
+                    Button { isScanning = true } label: {
+                        Label("Scan Code", systemImage: "qrcode.viewfinder")
+                    }
+                } footer: {
+                    Text(model.macs.isEmpty
+                         ? "On your Mac, open Latch Settings, choose Add iPhone, then scan the code."
+                         : "On your Mac, choose Use iPhone in the Latch prompt, then scan the code.")
+                }
+                if !model.macs.isEmpty {
+                    Section("Macs") {
+                        ForEach(model.macs) { mac in
+                            Label(mac.name, systemImage: "desktopcomputer")
+                        }
+                        .onDelete { offsets in offsets.map { model.macs[$0] }.forEach(model.remove) }
+                    }
+                }
+            }
+            .navigationTitle("Latch Remote")
+        }
+        .sheet(isPresented: $isScanning) {
+            ScannerSheet { text in
+                isScanning = false
+                // After the sheet is gone, so the confirmation can appear.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { model.scanned(text) }
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { model.pending != nil && !isScanning },
+            set: { if !$0 { model.cancel() } }
+        )) {
+            if let pending = model.pending {
+                ConfirmView(pending: pending, isBusy: model.isBusy, confirm: model.confirm, cancel: model.cancel)
+                    .interactiveDismissDisabled(model.isBusy)
+                    .presentationDetents([.medium])
+            }
+        }
+    }
+}
+
+private struct ConfirmView: View {
+    let pending: RemoteModel.Pending
+    let isBusy: Bool
+    let confirm: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: isPairing ? "desktopcomputer" : "lock.open")
+                .font(.system(size: 44))
+                .foregroundStyle(.tint)
+            Text(title).font(.title2.bold()).multilineTextAlignment(.center)
+            Text(detail).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Spacer()
+            Button(action: confirm) {
+                Group {
+                    if isBusy { ProgressView() } else { Text(isPairing ? "Add Mac" : "Unlock") }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            Button("Cancel", action: cancel)
+        }
+        .disabled(isBusy)
+        .padding(24)
+    }
+
+    private var isPairing: Bool {
+        if case .pair = pending { return true }
+        return false
+    }
+    private var title: String {
+        switch pending {
+        case .pair(let offer): return "Add “\(offer.macName)”?"
+        case .unlock(let offer, _): return "Unlock “\(offer.appName)”?"
+        }
+    }
+    private var detail: String {
+        switch pending {
+        case .pair: return "This iPhone will be able to unlock apps on that Mac with Face ID."
+        case .unlock(_, let mac): return "On \(mac.name). Only continue if you are at that Mac."
+        }
+    }
+}

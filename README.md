@@ -1,6 +1,6 @@
 # Latch
 
-A small menu bar app that puts a Touch ID or PIN lock on any macOS app.
+A small menu bar app that puts a Touch ID, iPhone or PIN lock on any macOS app.
 Built because macOS has no built-in per-app password lock.
 
 ## How it works
@@ -21,12 +21,17 @@ Changing it locks everything again.
 - PIN is stored as a salted, stretched hash in the Keychain, never in plain
   text. There is no PIN recovery by design.
 - Touch ID unlock is offered automatically when enabled.
+- A paired iPhone can unlock too: choose Use iPhone, scan the QR code with the
+  Latch Remote app, and approve with Face ID.
 - Five wrong PINs locks every PIN prompt for 30 seconds.
 - After 2 failed attempts in a row (and every 2 after that), Latch takes a
   photo with no window or sound and saves it in `~/.latch/photos`. A rejected
   Touch ID prompt counts too. Turn it off in Settings.
 - Quitting Latch can require the PIN, so someone cannot just quit the
   locker to get in.
+- "Restart Latch if it is killed" (off by default) has launchd bring Latch
+  back after a force quit or crash, with everything locked. Keep Latch.app in
+  `/Applications` before turning it on.
 - Launch at login via SMAppService.
 
 ## Build and run
@@ -60,13 +65,45 @@ Drag `Latch.app` to `/Applications` to keep it. For daily use, turn on
 4. Add the apps you want to lock. Quit the target app first, then relaunch
    it to confirm the lock card appears.
 
+## Unlocking with an iPhone
+
+Latch Remote (iOS 17 or later) is the `LatchRemote` scheme in
+`Latch.xcodeproj`. Connect your iPhone, select it, and press Run.
+
+1. In Latch Settings on the Mac, choose Add iPhone and enter your PIN.
+2. In Latch Remote, choose Scan Code and scan it. Use the app itself for this
+   code, not the Camera app.
+3. Allow local network access on both devices when asked.
+
+After that, choose Use iPhone in the lock prompt and scan. Unlock codes can
+also be scanned with the Camera app.
+
+How it is protected:
+
+- An unlock code works once, for 60 seconds, for one app. It is signed by the
+  Mac, so the phone refuses forged or altered codes.
+- The phone answers with a key kept in its Secure Enclave. Each use needs Face
+  ID or Touch ID; the iPhone passcode does not work. Changing the enrolled
+  faces disables the key, and the phone must be added again.
+- The Mac listens on the network only while a code is on screen. It stops when
+  you cancel, switch away, or the Mac locks. No server or account is involved.
+- The PIN always works. Lost phone: remove it in Settings; it stops at once.
+
+Limits: both devices must be on the same network or close together, and some
+guest or office networks block devices from seeing each other. Being on the
+same network does not prove the phone is beside the Mac, so only approve a
+code you scanned yourself.
+
 ## Honest limits
 
 Latch is a deterrent, not security.
 
 - Anyone who can quit Latch bypasses it. "Require PIN to quit" raises the
-  bar, but anyone who can kill the process in Activity Monitor or delete
-  the app gets past it.
+  bar, and "Restart Latch if it is killed" undoes a force quit within
+  seconds. Anyone who deletes the app, turns it off in System Settings >
+  Login Items, unloads it with `launchctl`, or changes Latch's own settings
+  still gets past it. launchd waits up to 10 seconds between restarts.
+- A restart clears the count of wrong PINs and the 30-second lockout.
 - It does not encrypt anything. Someone with your login password can read
   your files directly. FileVault plus a strong account password is the real
   answer for that.
@@ -87,7 +124,10 @@ Latch is a deterrent, not security.
 - PIN hash: Keychain, service `com.mlynn.latch`, account `pin`.
 - Locked app list and settings: UserDefaults for `com.mlynn.latch`.
 - Photos of failed attempts: `~/.latch/photos`, readable only by you.
-- Nothing leaves your Mac. No network access, no account, no analytics.
+- Paired iPhones and the Mac's signing key: Keychain, service
+  `com.mlynn.latch`, accounts `phones` and `mac-identity`.
+- No account, no server, no analytics. The only network use is answering a
+  paired iPhone on the local network while a code is on screen.
 
 ## Sharing it
 
@@ -109,8 +149,14 @@ xcrun stapler staple Latch.app
 - `Sources/Latch/Locker.swift` - watches app activation, hides and locks.
 - `Sources/Latch/UnlockSessions.swift` - which apps are unlocked, for how long.
 - `Sources/Latch/LockWindowController.swift` - the lock card, Touch ID, PIN.
+- `Sources/Latch/RestartGuard.swift` - restart after a kill, via launchd.
+- `LaunchAgents` - the launchd agent that goes inside `Latch.app`.
 - `Sources/Latch/PINGate.swift` - checks PINs, counts failures.
 - `Sources/Latch/IntruderCamera.swift` - the photo after failed attempts.
+- `Sources/Latch/PINPrompt.swift` - the PIN alert for quitting and adding a phone.
+- `Sources/Latch/Phone*.swift` - iPhone pairing, listener, storage, settings.
+- `Sources/Latch/Shared` - the protocol, compiled into both apps.
+- `Sources/LatchRemote` - the iPhone app.
 - `Sources/Latch/PINStore.swift` - Keychain PIN storage.
 - `Sources/Latch/StatusBarController.swift` - menu bar icon and menu.
 - `Sources/Latch/SettingsView.swift` - SwiftUI settings.

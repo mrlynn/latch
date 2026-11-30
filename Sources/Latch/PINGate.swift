@@ -58,7 +58,8 @@ final class PINGate {
         IntruderCamera.shared.capture(context: context)
     }
 
-    func touchIDSucceeded() {
+    /// Touch ID or a paired iPhone.
+    func unlockedWithoutPIN() {
         attempts.recordSuccess()
     }
 }

@@ -28,6 +28,12 @@ final class LockWindowController: NSWindowController {
     private let pinField = NSSecureTextField()
     private let unlockButton = NSButton(title: "Unlock", target: nil, action: nil)
     private let touchIDButton = NSButton(title: "Use Touch ID", target: nil, action: nil)
+    private let phoneButton = NSButton(title: "Use iPhone", target: nil, action: nil)
+    private let usePINButton = NSButton(title: "Use PIN", target: nil, action: nil)
+    private let qrView = NSImageView()
+    private let entry = NSStackView()
+    private let phone = PhoneUnlock()
+    private var isShowingCode = false
     private let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
     private let buttons = NSStackView()
 
@@ -83,12 +89,14 @@ final class LockWindowController: NSWindowController {
 
     /// Fills in the prompt for an app, without putting it on screen.
     func prepare(for app: NSRunningApplication, touchID: Bool) {
+        endPhoneUnlock()
         self.app = app
         pinField.stringValue = ""
         titleLabel.stringValue = "“\(app.localizedName ?? "App")” is locked by Latch."
         messageLabel.stringValue = Self.prompt
         iconView.image = app.icon
         touchIDButton.isHidden = !touchID
+        phoneButton.isHidden = PhoneStore.phones().isEmpty
         layoutButtons()
     }
 
@@ -100,6 +108,7 @@ final class LockWindowController: NSWindowController {
 
     func hide() {
         cancelTouchID()
+        endPhoneUnlock()
         pinField.stringValue = ""
         window?.orderOut(nil)
     }
@@ -126,9 +135,11 @@ final class LockWindowController: NSWindowController {
         unlockButton.action = #selector(unlockWithPIN)
         unlockButton.keyEquivalent = "\r"
         touchIDButton.action = #selector(touchIDTapped)
+        phoneButton.action = #selector(phoneTapped)
+        usePINButton.action = #selector(usePIN)
         cancelButton.action = #selector(cancel)
         cancelButton.keyEquivalent = "\u{1b}"
-        for button in [unlockButton, touchIDButton, cancelButton] {
+        for button in [unlockButton, touchIDButton, phoneButton, usePINButton, cancelButton] {
             button.target = self
             button.bezelStyle = .rounded
             button.controlSize = .large
@@ -137,7 +148,18 @@ final class LockWindowController: NSWindowController {
         buttons.spacing = 8
         buttons.distribution = .fillEqually
 
-        let views: [NSView] = [iconView, titleLabel, messageLabel, pinField, buttons]
+        // White behind the code, so it scans in dark mode too.
+        qrView.wantsLayer = true
+        qrView.layer?.backgroundColor = NSColor.white.cgColor
+        qrView.layer?.cornerRadius = 12
+        qrView.imageScaling = .scaleProportionallyUpOrDown
+        qrView.setAccessibilityLabel("QR code to unlock with your iPhone")
+        qrView.isHidden = true
+        entry.orientation = .vertical
+        entry.addArrangedSubview(pinField)
+        entry.addArrangedSubview(qrView)
+
+        let views: [NSView] = [iconView, titleLabel, messageLabel, entry, buttons]
         for view in views {
             view.translatesAutoresizingMaskIntoConstraints = false
             contentView.addSubview(view)
@@ -153,7 +175,7 @@ final class LockWindowController: NSWindowController {
             ? iconView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20)
             : iconView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor)
         NSLayoutConstraint.activate(
-            inset(titleLabel, by: 20) + inset(messageLabel, by: 20) + inset(pinField, by: 16) + inset(buttons, by: 16) + [
+            inset(titleLabel, by: 20) + inset(messageLabel, by: 20) + inset(entry, by: 16) + inset(buttons, by: 16) + [
                 contentView.widthAnchor.constraint(equalToConstant: Self.width),
                 iconPosition,
                 iconView.widthAnchor.constraint(equalToConstant: 64),
@@ -161,9 +183,12 @@ final class LockWindowController: NSWindowController {
                 iconView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 20),
                 titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 16),
                 messageLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 10),
-                pinField.topAnchor.constraint(equalTo: messageLabel.bottomAnchor, constant: 16),
+                entry.topAnchor.constraint(equalTo: messageLabel.bottomAnchor, constant: 16),
                 pinField.heightAnchor.constraint(equalToConstant: 24),
-                buttons.topAnchor.constraint(equalTo: pinField.bottomAnchor, constant: 16),
+                pinField.widthAnchor.constraint(equalTo: entry.widthAnchor),
+                qrView.widthAnchor.constraint(equalTo: entry.widthAnchor),
+                qrView.heightAnchor.constraint(equalTo: qrView.widthAnchor),
+                buttons.topAnchor.constraint(equalTo: entry.bottomAnchor, constant: 16),
                 buttons.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -16)
             ]
         )
@@ -194,11 +219,17 @@ final class LockWindowController: NSWindowController {
     /// Two buttons sit side by side, three are stacked, as in system alerts.
     private func layoutButtons() {
         buttons.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let stacked = !touchIDButton.isHidden
+        let order: [NSButton]
+        if isShowingCode {
+            order = [cancelButton, usePINButton]
+        } else {
+            let extra = [touchIDButton, phoneButton].filter { !$0.isHidden }
+            order = extra.isEmpty ? [cancelButton, unlockButton] : [unlockButton] + extra + [cancelButton]
+        }
+        let stacked = order.count > 2
         buttons.orientation = stacked ? .vertical : .horizontal
         // Stacked buttons must fill the width; `.width` does that when vertical.
         buttons.alignment = stacked ? .width : .centerY
-        let order = stacked ? [unlockButton, touchIDButton, cancelButton] : [cancelButton, unlockButton]
         order.forEach(buttons.addArrangedSubview)
         resizeToFit()
     }
@@ -226,6 +257,67 @@ final class LockWindowController: NSWindowController {
 
     @objc private func cancel() {
         locker?.cancelUnlock()
+    }
+
+    // MARK: - iPhone
+
+    @objc private func phoneTapped() {
+        guard let app else { return }
+        cancelTouchID()
+        let code = phone.beginUnlock(
+            appID: app.bundleIdentifier ?? "", appName: app.localizedName ?? "App",
+            onApproved: { [weak self] in
+                // Cancelled, or now asking about another app.
+                guard let self, self.isShowingCode, self.window?.isVisible == true,
+                      self.app?.processIdentifier == app.processIdentifier else { return }
+                PINGate.shared.unlockedWithoutPIN()
+                self.locker?.unlock()
+            },
+            onFailure: { [weak self] failure in
+                switch failure {
+                case .expired: self?.leavePhoneUnlock("The code expired. Enter your PIN or try again.")
+                case .network: self?.leavePhoneUnlock("Latch cannot use the local network. Enter your PIN.")
+                }
+            }
+        )
+        guard let code else { return leavePhoneUnlock("Could not make a code. Enter your PIN.") }
+        showCode(code)
+    }
+
+    /// Internal so the layout can be checked without a paired phone.
+    func showCode(_ code: NSImage) {
+        isShowingCode = true
+        qrView.image = code
+        qrView.isHidden = false
+        pinField.stringValue = ""
+        pinField.isHidden = true
+        messageLabel.stringValue = "Scan with Latch Remote on your iPhone."
+        layoutButtons()
+    }
+
+    @objc private func usePIN() {
+        leavePhoneUnlock(Self.prompt)
+    }
+
+    private func leavePhoneUnlock(_ message: String) {
+        endPhoneUnlock()
+        messageLabel.stringValue = message
+        layoutButtons()
+        window?.makeFirstResponder(pinField)
+    }
+
+    /// The user left the Mac: a code left on screen must not work.
+    func userLeft() {
+        if isShowingCode { leavePhoneUnlock(Self.prompt) }
+    }
+
+    /// Makes the code on screen, if any, worthless.
+    private func endPhoneUnlock() {
+        phone.cancel()
+        isShowingCode = false
+        qrView.image = nil
+        qrView.isHidden = true
+        pinField.isHidden = false
     }
 
     private var context: String { app?.bundleIdentifier ?? "unknown-app" }
@@ -264,7 +356,7 @@ final class LockWindowController: NSWindowController {
                 guard let self, self.touchIDContext === context else { return }
                 self.touchIDContext = nil
                 if success {
-                    PINGate.shared.touchIDSucceeded()
+                    PINGate.shared.unlockedWithoutPIN()
                     self.locker?.unlock()
                 } else {
                     // Not for a cancelled prompt or a choice to use the PIN.

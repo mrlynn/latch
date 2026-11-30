@@ -16,6 +16,8 @@ struct SettingsView: View {
     @State private var requirePINToQuit = UserDefaults.standard.bool(forKey: "requirePINToQuit")
     @State private var intruderPhotoEnabled = IntruderCamera.isEnabled
     @State private var cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @State private var restartIfKilled = RestartGuard.isWanted
+    @State private var restartNeedsApproval = RestartGuard.needsApproval
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var accessibilityTrusted = AXIsProcessTrusted()
 
@@ -27,6 +29,7 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // Both can change in System Settings while this window is open.
             accessibilityTrusted = AXIsProcessTrusted()
+            restartNeedsApproval = RestartGuard.needsApproval
             cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }
@@ -94,6 +97,20 @@ struct SettingsView: View {
                     }
                 }
             }
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Restart Latch if it is killed", isOn: $restartIfKilled)
+                    .disabled(!RestartGuard.isSupported)
+                    .onChange(of: restartIfKilled) { value in
+                        toggleRestart(value)
+                    }
+                Text(restartExplanation)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if restartNeedsApproval {
+                    Button("Open Login Items Settings", action: RestartGuard.openLoginItemsSettings)
+                }
+            }
             Toggle("Open at login", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { value in
                     toggleLogin(value)
@@ -106,6 +123,8 @@ struct SettingsView: View {
                     Button("Open Accessibility Settings", action: openAccessibilitySettings)
                 }
             }
+
+            PhoneSettingsView()
 
             GroupBox("Locked apps") {
                 VStack(alignment: .leading, spacing: 8) {
@@ -159,6 +178,35 @@ struct SettingsView: View {
             return "Latch does not have camera access, so no photos are taken."
         default:
             return "Saved in ~/.latch/photos. The camera's indicator light still comes on."
+        }
+    }
+
+    private var restartExplanation: String {
+        if !RestartGuard.isSupported {
+            return "Not available in this build: it needs Latch to run as Latch.app."
+        }
+        if restartNeedsApproval {
+            return "Waiting for you to allow Latch in the background in System Settings, then reopen Latch."
+        }
+        return "Also opens Latch at login. Quitting from the menu still works. Changing this restarts Latch and locks your apps."
+    }
+
+    private func toggleRestart(_ enabled: Bool) {
+        // Also called when the toggle is set back after a failure.
+        guard enabled != RestartGuard.isWanted else { return }
+        // Not inside SwiftUI's update: this may wait for another copy.
+        DispatchQueue.main.async {
+            if enabled {
+                do {
+                    try RestartGuard.enable()
+                } catch {
+                    message = "Could not turn on restarting: \(error.localizedDescription)"
+                }
+            } else {
+                RestartGuard.disable()
+            }
+            restartIfKilled = RestartGuard.isWanted
+            restartNeedsApproval = RestartGuard.needsApproval
         }
     }
 

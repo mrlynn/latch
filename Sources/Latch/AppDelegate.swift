@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "requirePINToQuit": true,
             IntruderCamera.enabledKey: true
         ])
+        // Before anything can lock an app or show a window.
+        if RestartGuard.shouldYieldAtLaunch() { exit(0) }
         // Menu bar only, no Dock icon.
         NSApp.setActivationPolicy(.accessory)
         NSApp.mainMenu = makeMainMenu()
@@ -66,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if event?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil {
             return .terminateNow
         }
+        if RestartGuard.isHandingOver { return .terminateNow }
         guard UserDefaults.standard.bool(forKey: "requirePINToQuit"), PINStore.hasPIN() else {
             return .terminateNow
         }
@@ -76,27 +79,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func confirmQuitWithPIN() -> Bool {
-        var info = "Enter your PIN to quit. Locked apps stay unlocked until Latch runs again."
-        while true {
-            let alert = NSAlert()
-            alert.messageText = "Quit Latch?"
-            alert.informativeText = info
-            let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
-            field.placeholderString = "PIN"
-            alert.accessoryView = field
-            alert.addButton(withTitle: "Quit")
-            alert.addButton(withTitle: "Cancel")
-            alert.layout()
-            alert.window.initialFirstResponder = field
-            NSApp.activate(ignoringOtherApps: true)
-            guard alert.runModal() == .alertFirstButtonReturn else { return false }
-            guard !field.stringValue.isEmpty else { continue }
-            switch PINGate.shared.check(field.stringValue, context: "quit-latch") {
-            case .correct: return true
-            case .wrong: info = "Wrong PIN. Try again."
-            case .lockedOut: info = "Too many attempts. Try again in 30 seconds."
-            }
-        }
+        PINPrompt.confirm(
+            title: "Quit Latch?",
+            info: "Enter your PIN to quit. Locked apps stay unlocked until Latch runs again.",
+            button: "Quit", context: "quit-latch"
+        )
     }
 
     /// Menu bar apps show no main menu, but text fields still need one for

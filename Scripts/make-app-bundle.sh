@@ -8,6 +8,8 @@ APP="Latch.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp ".build/release/Latch" "$APP/Contents/MacOS/Latch"
+mkdir -p "$APP/Contents/Library/LaunchAgents"
+cp LaunchAgents/com.mlynn.latch.agent.plist "$APP/Contents/Library/LaunchAgents/"
 cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -22,6 +24,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
     <key>LSUIElement</key><true/>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSCameraUsageDescription</key><string>Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Latch listens for your paired iPhone while an unlock code is on screen.</string>
+    <key>NSBonjourServices</key><array><string>_latchunlock._tcp</string></array>
     <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict>
 </plist>

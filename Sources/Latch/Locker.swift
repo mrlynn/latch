@@ -98,7 +98,9 @@ final class Locker: ObservableObject {
         }
 
         // A protected app may already be frontmost when Latch starts.
+        // Others may have been unlocked by a Latch that was killed.
         lockFrontmostIfNeeded()
+        hideLockedApps()
     }
 
     private func observe(
@@ -251,6 +253,7 @@ final class Locker: ObservableObject {
     /// windows cannot be read behind another app by whoever comes back.
     private func endSessionsAndHide() {
         sessions.endAll()
+        lockWindow.userLeft()
         hideLockedApps()
     }
 

@@ -15,6 +15,11 @@ targets:
     platform: macOS
     sources:
       - Sources/Latch
+      - path: LaunchAgents/com.mlynn.latch.agent.plist
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchAgents
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mlynn.latch
@@ -26,6 +31,8 @@ targets:
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         INFOPLIST_KEY_CFBundleDisplayName: Latch
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_FILE: Latch-Info.plist
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Latch listens for your paired iPhone while an unlock code is on screen."
         INFOPLIST_KEY_NSCameraUsageDescription: "Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac."
         CODE_SIGN_ENTITLEMENTS: Latch.entitlements
         CODE_SIGN_STYLE: Automatic
@@ -34,7 +41,37 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         # The sandbox would stop Latch hiding other apps.
         ENABLE_APP_SANDBOX: NO
+  LatchRemote:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - Sources/LatchRemote
+      - Sources/Latch/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mlynn.latch.remote
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: LatchRemote-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Latch Remote
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSCameraUsageDescription: "Latch Remote scans the codes your Mac shows."
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Latch Remote uses Face ID before unlocking an app on your Mac."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Latch Remote tells your Mac to unlock over the local network."
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: YZ36Z8GSEN
 schemes:
+  LatchRemote:
+    build:
+      targets:
+        LatchRemote: all
+    run:
+      config: Debug
   Latch:
     build:
       targets:
