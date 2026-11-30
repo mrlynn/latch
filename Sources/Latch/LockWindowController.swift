@@ -80,6 +80,10 @@ final class LockWindowController: NSWindowController {
             bringToFront()
             return
         }
+        ActivityLog.record(
+            .promptShown, subject: app.bundleIdentifier ?? "", name: app.localizedName ?? "",
+            ["because": opened ? "someone opened the app" : "it was in front when Latch locked it"]
+        )
         if opened { SecurityEvents.opened(app) }
         cancelTouchID()
         prepare(for: app, touchID: UserDefaults.standard.bool(forKey: "touchIDEnabled") && Self.canUseTouchID)
@@ -122,6 +126,8 @@ final class LockWindowController: NSWindowController {
     func coverScreen() {
         cover.show()
     }
+
+    var isShowing: Bool { window?.isVisible == true }
 
     func bringToFront() {
         cover.show()
@@ -274,7 +280,7 @@ final class LockWindowController: NSWindowController {
         let pin = pinField.stringValue
         guard !pin.isEmpty else { return }
         switch PINGate.shared.check(pin, context: context) {
-        case .correct: locker?.unlock()
+        case .correct: locker?.unlock(with: .pin)
         case .wrong: fail("Wrong PIN. Try again.")
         case .lockedOut: fail("Too many attempts. Try again in 30 seconds.")
         }
@@ -291,12 +297,12 @@ final class LockWindowController: NSWindowController {
         cancelTouchID()
         let code = phone.beginUnlock(
             appID: app.bundleIdentifier ?? "", appName: app.localizedName ?? "App",
-            onApproved: { [weak self] in
+            onApproved: { [weak self] phone in
                 // Cancelled, or now asking about another app.
                 guard let self, self.isShowingCode, self.window?.isVisible == true,
                       self.app?.processIdentifier == app.processIdentifier else { return }
                 PINGate.shared.unlockedWithoutPIN()
-                self.locker?.unlock()
+                self.locker?.unlock(with: .phone(phone))
             },
             onFailure: { [weak self] failure in
                 switch failure {
@@ -382,7 +388,7 @@ final class LockWindowController: NSWindowController {
                 self.touchIDContext = nil
                 if success {
                     PINGate.shared.unlockedWithoutPIN()
-                    self.locker?.unlock()
+                    self.locker?.unlock(with: .touchID)
                 } else {
                     // Not for a cancelled prompt or a choice to use the PIN.
                     if let code = (error as? LAError)?.code,

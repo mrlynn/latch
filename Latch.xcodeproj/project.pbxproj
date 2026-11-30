@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		05FF541F318F172F095AA040 /* LogWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D0E6F69DD61D3A24849237 /* LogWindowController.swift */; };
 		08B149DF4263AF7A72A8197D /* PhoneUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CCEC1AC1EB01F3656AB13E /* PhoneUnlock.swift */; };
 		0C10B8F3E17771DC8227CC65 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8753AFE89AE8ECAA7B5CA16 /* SettingsView.swift */; };
 		12D5E9E3A35CD40C418887E2 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FD4E793C537655B78617B4A9 /* Localizable.strings */; };
@@ -22,6 +23,7 @@
 		62ABA39C9935C1E64045B9D8 /* AlertSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = D927CF82B2E0DD0050ACF732 /* AlertSender.swift */; };
 		65908742667AB07B70FD5C13 /* com.mlynn.latch.agent.plist in CopyFiles */ = {isa = PBXBuildFile; fileRef = 83A3D55DDE4987A5430FA03D /* com.mlynn.latch.agent.plist */; };
 		67191EB3E4789DBD32260FDC /* ScreenCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3F4D1C06185BA26E9FFE94 /* ScreenCover.swift */; };
+		6A7E439CFCCE9A1760B678BB /* LogExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F85DA4EBAF72FAB3F0A2617 /* LogExport.swift */; };
 		76E7EE26F8318EC4FC3CC77E /* AlertQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C5AB89D5976E44979E8A8F0 /* AlertQueue.swift */; };
 		7CE5970CACBFC2742F5A3E21 /* ScannerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81936DE8B7BB400D0A55A47E /* ScannerSheet.swift */; };
 		7D0D357732A98EEB2FDDF666 /* AlertsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C957A04EB11F2790D2A48FA /* AlertsView.swift */; };
@@ -29,6 +31,7 @@
 		8B041FED213537AA842DF61A /* PINStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC9329955A40BFCE393E821 /* PINStore.swift */; };
 		8CEA3FCF14D21F80FF7CC777 /* PINGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E685C4C7BE40E7A082241B /* PINGate.swift */; };
 		9087EB09536F26791E48969A /* PhoneConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B3752B8932DBC0E2C92D3F8 /* PhoneConnection.swift */; };
+		9224D6799BE17086ABED7DB5 /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DEF085F3F679C6F3BF782F3 /* LogView.swift */; };
 		9A810C194EF6ABE86D73B5E7 /* PhoneServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369561EB436B9303E9B42958 /* PhoneServer.swift */; };
 		A8006B28C2A779DCD129DE7C /* PhoneStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E3E1386EBE3549AE6E5DED5 /* PhoneStore.swift */; };
 		A888AB027E0C2198D7FCF980 /* PhoneProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EB8C303B374B668DA61099 /* PhoneProtocol.swift */; };
@@ -36,9 +39,13 @@
 		B9BE82906E1C8E07D9845842 /* PhoneProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EB8C303B374B668DA61099 /* PhoneProtocol.swift */; };
 		D2B6E442FD665F3597BC2BA5 /* RestartGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34CB688642F0CABA9277F8B3 /* RestartGuard.swift */; };
 		DB427D28BF428554A742F249 /* PINPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFCCCE3DA589BF2925F25B1 /* PINPrompt.swift */; };
+		DCFD0825189E3A9A56D7B960 /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444EBC0C1FE4F210F02FBBCB /* ActivityLog.swift */; };
+		DF4D875EB729D00AB92251DA /* KeychainItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B18EE4D0087E068011683531 /* KeychainItem.swift */; };
+		E0B7FB51C60638F4133C23DA /* LogEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 210A1C3D0E145B02BDE42F96 /* LogEvent.swift */; };
 		E1DDB30C99DB260A1F2F139F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BFEDC7C4F7CD9FECF1725E /* AppDelegate.swift */; };
 		E32EF5CBD98973ADA8F22C34 /* LockWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA3AE786DC3EA09E1AE7B5F /* LockWindowController.swift */; };
 		EB825438B77C1B3D45FFCFA7 /* LatchAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F9FA83B68F9F56A7A4CA11D /* LatchAlert.swift */; };
+		ECD09CDA5829990F67E60491 /* LogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ED49D71BFC57B32AFB35FD0 /* LogStore.swift */; };
 		EDBB423DF26A91FB03A24444 /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B951BA14094A3E8FE9EFB897 /* StatusBarController.swift */; };
 		F4128F2C596D10A58C8CB1AA /* LatchAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F9FA83B68F9F56A7A4CA11D /* LatchAlert.swift */; };
 		F46C634225C8F2DEF88C9303 /* AlertsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C75328597CDC7250D58D19B3 /* AlertsModel.swift */; };
@@ -58,9 +65,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		00D0E6F69DD61D3A24849237 /* LogWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogWindowController.swift; sourceTree = "<group>"; };
 		0C957A04EB11F2790D2A48FA /* AlertsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertsView.swift; sourceTree = "<group>"; };
+		0DEF085F3F679C6F3BF782F3 /* LogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogView.swift; sourceTree = "<group>"; };
+		0ED49D71BFC57B32AFB35FD0 /* LogStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogStore.swift; sourceTree = "<group>"; };
 		1B874A06788ED5E54B9DDC9C /* RemoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteView.swift; sourceTree = "<group>"; };
 		1E3E1386EBE3549AE6E5DED5 /* PhoneStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneStore.swift; sourceTree = "<group>"; };
+		210A1C3D0E145B02BDE42F96 /* LogEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogEvent.swift; sourceTree = "<group>"; };
 		2F0CECD938FF27667298F407 /* LatchCloud.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LatchCloud.entitlements; sourceTree = "<group>"; };
 		2F9AA542C017F5960703E061 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		2F9FA83B68F9F56A7A4CA11D /* LatchAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatchAlert.swift; sourceTree = "<group>"; };
@@ -72,6 +83,7 @@
 		3C5AB89D5976E44979E8A8F0 /* AlertQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertQueue.swift; sourceTree = "<group>"; };
 		3CA3AE786DC3EA09E1AE7B5F /* LockWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockWindowController.swift; sourceTree = "<group>"; };
 		422C55F3221AE8B1F29CD4B3 /* PhoneSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSettingsView.swift; sourceTree = "<group>"; };
+		444EBC0C1FE4F210F02FBBCB /* ActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLog.swift; sourceTree = "<group>"; };
 		55FC44372941D82063AD6A20 /* LatchRemote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LatchRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		56E0E82F611EBB03C37378CD /* make-app-bundle.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "make-app-bundle.sh"; sourceTree = "<group>"; };
 		6890F2A7E85161EE931D2CCB /* IntruderCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntruderCamera.swift; sourceTree = "<group>"; };
@@ -82,8 +94,10 @@
 		8B3752B8932DBC0E2C92D3F8 /* PhoneConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnection.swift; sourceTree = "<group>"; };
 		929C06CB20D83BBB18A40860 /* LatchRemote.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LatchRemote.entitlements; sourceTree = "<group>"; };
 		949CCFA8C99EC9A048D35B43 /* Locker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Locker.swift; sourceTree = "<group>"; };
+		9F85DA4EBAF72FAB3F0A2617 /* LogExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogExport.swift; sourceTree = "<group>"; };
 		A743A13F2741F535DC05C78C /* RemoteModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteModel.swift; sourceTree = "<group>"; };
 		AB3F4D1C06185BA26E9FFE94 /* ScreenCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCover.swift; sourceTree = "<group>"; };
+		B18EE4D0087E068011683531 /* KeychainItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainItem.swift; sourceTree = "<group>"; };
 		B313167F8562E2BCDFF20A87 /* Latch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Latch.entitlements; sourceTree = "<group>"; };
 		B3BFEDC7C4F7CD9FECF1725E /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		B3D47939B64AB714A77BE7B7 /* Latch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Latch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -133,6 +147,19 @@
 			path = Scripts;
 			sourceTree = "<group>";
 		};
+		38BD5CDC713D7BBB259CAC98 /* ActivityLog */ = {
+			isa = PBXGroup;
+			children = (
+				444EBC0C1FE4F210F02FBBCB /* ActivityLog.swift */,
+				210A1C3D0E145B02BDE42F96 /* LogEvent.swift */,
+				9F85DA4EBAF72FAB3F0A2617 /* LogExport.swift */,
+				0ED49D71BFC57B32AFB35FD0 /* LogStore.swift */,
+				0DEF085F3F679C6F3BF782F3 /* LogView.swift */,
+				00D0E6F69DD61D3A24849237 /* LogWindowController.swift */,
+			);
+			path = ActivityLog;
+			sourceTree = "<group>";
+		};
 		4B5BB92513461E57641B95AA /* Shared */ = {
 			isa = PBXGroup;
 			children = (
@@ -159,6 +186,7 @@
 				D927CF82B2E0DD0050ACF732 /* AlertSender.swift */,
 				B3BFEDC7C4F7CD9FECF1725E /* AppDelegate.swift */,
 				6890F2A7E85161EE931D2CCB /* IntruderCamera.swift */,
+				B18EE4D0087E068011683531 /* KeychainItem.swift */,
 				949CCFA8C99EC9A048D35B43 /* Locker.swift */,
 				3CA3AE786DC3EA09E1AE7B5F /* LockWindowController.swift */,
 				F75BDAFA07A464149A1B407D /* main.swift */,
@@ -175,6 +203,7 @@
 				E8753AFE89AE8ECAA7B5CA16 /* SettingsView.swift */,
 				B951BA14094A3E8FE9EFB897 /* StatusBarController.swift */,
 				DB36CCC1439BF58A9253B468 /* UnlockSessions.swift */,
+				38BD5CDC713D7BBB259CAC98 /* ActivityLog */,
 				4B5BB92513461E57641B95AA /* Shared */,
 			);
 			path = Latch;
@@ -297,13 +326,20 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DCFD0825189E3A9A56D7B960 /* ActivityLog.swift in Sources */,
 				76E7EE26F8318EC4FC3CC77E /* AlertQueue.swift in Sources */,
 				62ABA39C9935C1E64045B9D8 /* AlertSender.swift in Sources */,
 				E1DDB30C99DB260A1F2F139F /* AppDelegate.swift in Sources */,
 				18044F2C2B6C51B2A4C1DC68 /* IntruderCamera.swift in Sources */,
+				DF4D875EB729D00AB92251DA /* KeychainItem.swift in Sources */,
 				F4128F2C596D10A58C8CB1AA /* LatchAlert.swift in Sources */,
 				E32EF5CBD98973ADA8F22C34 /* LockWindowController.swift in Sources */,
 				26C89A49198DE593EA8BACB4 /* Locker.swift in Sources */,
+				E0B7FB51C60638F4133C23DA /* LogEvent.swift in Sources */,
+				6A7E439CFCCE9A1760B678BB /* LogExport.swift in Sources */,
+				ECD09CDA5829990F67E60491 /* LogStore.swift in Sources */,
+				9224D6799BE17086ABED7DB5 /* LogView.swift in Sources */,
+				05FF541F318F172F095AA040 /* LogWindowController.swift in Sources */,
 				8CEA3FCF14D21F80FF7CC777 /* PINGate.swift in Sources */,
 				DB427D28BF428554A742F249 /* PINPrompt.swift in Sources */,
 				8B041FED213537AA842DF61A /* PINStore.swift in Sources */,

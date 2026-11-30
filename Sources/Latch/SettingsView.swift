@@ -7,6 +7,9 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var locker: Locker
+    let openLog: () -> Void
+
+    @State private var retention = LogRetention.load()
 
     @State private var currentPIN = ""
     @State private var newPIN = ""
@@ -77,14 +80,17 @@ struct SettingsView: View {
             Toggle("Unlock with Touch ID", isOn: $touchIDEnabled)
                 .onChange(of: touchIDEnabled) { value in
                     UserDefaults.standard.set(value, forKey: "touchIDEnabled")
+                    ActivityLog.setting("Unlock with Touch ID", to: value)
                 }
             Toggle("Cover the screen while locked", isOn: $coverScreen)
                 .onChange(of: coverScreen) { value in
                     UserDefaults.standard.set(value, forKey: ScreenCover.enabledKey)
+                    ActivityLog.setting("Cover the screen while locked", to: value)
                 }
             Toggle("Require PIN to quit Latch", isOn: $requirePINToQuit)
                 .onChange(of: requirePINToQuit) { value in
                     UserDefaults.standard.set(value, forKey: "requirePINToQuit")
+                    ActivityLog.setting("Require PIN to quit", to: value)
                 }
             VStack(alignment: .leading, spacing: 4) {
                 Picker("Take a photo", selection: $photoMode) {
@@ -94,6 +100,7 @@ struct SettingsView: View {
                 }
                 .fixedSize()
                 .onChange(of: photoMode) { mode in
+                    ActivityLog.setting("Take a photo", from: PhotoMode.load().title, to: mode.title)
                     mode.save()
                     IntruderCamera.requestAccessIfNeeded {
                         cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
@@ -121,6 +128,7 @@ struct SettingsView: View {
                 .fixedSize()
                 .disabled(!AlertSender.isSupported)
                 .onChange(of: alertMode) { mode in
+                    ActivityLog.setting("Alert my iPhone", from: AlertMode.load().title, to: mode.title)
                     mode.save()
                     AlertSender.shared.settingsChanged()
                 }
@@ -128,6 +136,7 @@ struct SettingsView: View {
                     Toggle("Include the photo, if one is taken", isOn: $alertPhotos)
                         .onChange(of: alertPhotos) { value in
                             UserDefaults.standard.set(value, forKey: AlertSender.photosKey)
+                            ActivityLog.setting("Include photos in alerts", to: value)
                         }
                 }
                 Text(alertExplanation)
@@ -189,6 +198,35 @@ struct SettingsView: View {
                 .padding(4)
             }
 
+            GroupBox("Activity log") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker("Keep entries for", selection: $retention) {
+                        ForEach(LogRetention.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .fixedSize()
+                    .onChange(of: retention) { value in
+                        let old = LogRetention.load()
+                        // Shortening it deletes evidence, so it needs the PIN.
+                        let isShorter = value != .forever && (old == .forever || value.rawValue < old.rawValue)
+                        if isShorter, PINStore.hasPIN(), !PINPrompt.confirm(
+                            title: "Delete older entries?",
+                            info: "Entries older than \(value.title) will be deleted. Enter your PIN.",
+                            button: "Delete", context: "activity-log"
+                        ) {
+                            retention = old
+                            return
+                        }
+                        guard value != old else { return }
+                        ActivityLog.setting("Keep log entries for", from: old.title, to: value.title)
+                        value.save()
+                        ActivityLog.shared.prune()
+                    }
+                    Button("Open Activity Log…", action: openLog)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(4)
+            }
+
             Text("Latch is a deterrent, not security. Anyone who can quit Latch or kill it in Activity Monitor bypasses it. Keep FileVault on and your account password strong.")
                 .font(.caption)
                 .foregroundColor(.secondary)
@@ -247,12 +285,14 @@ struct SettingsView: View {
     private func toggleRestart(_ enabled: Bool) {
         // Also called when the toggle is set back after a failure.
         guard enabled != RestartGuard.isWanted else { return }
+        ActivityLog.setting("Restart Latch if it is killed", to: enabled)
         // Not inside SwiftUI's update: this may wait for another copy.
         DispatchQueue.main.async {
             if enabled {
                 do {
                     try RestartGuard.enable()
                 } catch {
+                    ActivityLog.setting("Restart Latch if it is killed", to: false)
                     message = "Could not turn on restarting: \(error.localizedDescription)"
                 }
             } else {
@@ -273,6 +313,7 @@ struct SettingsView: View {
             return
         }
         if PINStore.setPIN(newPIN) {
+            ActivityLog.record(.pinSet)
             message = ""
             newPIN = ""
             confirmPIN = ""
@@ -304,6 +345,7 @@ struct SettingsView: View {
             return
         }
         if PINStore.setPIN(newPIN) {
+            ActivityLog.record(.pinChanged)
             message = ""
             currentPIN = ""
             newPIN = ""
@@ -322,6 +364,7 @@ struct SettingsView: View {
             } else {
                 try SMAppService.mainApp.unregister()
             }
+            ActivityLog.setting("Open at login", to: enabled)
         } catch {
             message = "Could not change the login item: \(error.localizedDescription)"
             launchAtLogin = SMAppService.mainApp.status == .enabled

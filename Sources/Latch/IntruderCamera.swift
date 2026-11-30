@@ -104,8 +104,11 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
 
     /// `onSaved` runs on the main queue, if a photo was saved.
     private func capture(context: String, onSaved: @escaping (URL) -> Void) {
-        guard Self.isSupported, Self.isEnabled,
-              AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
+        guard Self.isEnabled else { return }
+        guard Self.isSupported else { return Self.notTaken(context, "this build cannot use the camera") }
+        guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
+            return Self.notTaken(context, "no camera permission")
+        }
         queue.async { self.start(context: context, onSaved: onSaved) }
     }
 
@@ -124,11 +127,16 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
 
     private func start(context: String, onSaved: @escaping (URL) -> Void) {
         // A capture already under way shows the same person.
-        guard session == nil, let camera = Self.camera(),
-              let input = try? AVCaptureDeviceInput(device: camera) else { return }
+        guard session == nil else { return Self.notTaken(context, "another photo was being taken") }
+        guard let camera = Self.camera() else { return Self.notTaken(context, "no usable camera") }
+        guard let input = try? AVCaptureDeviceInput(device: camera) else {
+            return Self.notTaken(context, "the camera could not be opened")
+        }
         let session = AVCaptureSession()
         let output = AVCapturePhotoOutput()
-        guard session.canAddInput(input), session.canAddOutput(output) else { return }
+        guard session.canAddInput(input), session.canAddOutput(output) else {
+            return Self.notTaken(context, "the camera could not be opened")
+        }
         if session.canSetSessionPreset(.photo) { session.sessionPreset = .photo }
         session.addInput(input)
         session.addOutput(output)
@@ -142,7 +150,25 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
                 with: AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg]), delegate: self
             )
         }
-        queue.asyncAfter(deadline: .now() + Self.timeout) { self.stop(session) }
+        queue.asyncAfter(deadline: .now() + Self.timeout) {
+            if self.session === session { Self.notTaken(context, "the camera did not respond") }
+            self.stop(session)
+        }
+    }
+
+    private static func notTaken(_ context: String, _ reason: String) {
+        log(.photoFailed, context, ["reason": reason])
+    }
+
+    /// `context` is "opened-" or "failed-" and what was being unlocked.
+    private static func log(_ kind: LogKind, _ context: String, _ detail: [String: String]) {
+        let parts = context.split(separator: "-", maxSplits: 1).map(String.init)
+        let subject = parts.count == 2 ? parts[1] : context
+        let because = parts.first == "opened" ? "someone opened the app" : "failed attempts"
+        ActivityLog.record(
+            kind, subject: subject, name: SecurityEvents.name(for: subject),
+            detail.merging(["because": because]) { old, _ in old }
+        )
     }
 
     private func stop(_ session: AVCaptureSession) {
@@ -158,9 +184,10 @@ final class IntruderCamera: NSObject, AVCapturePhotoCaptureDelegate {
             if let data {
                 do {
                     let url = try IntruderPhotos.save(data, context: self.context)
+                    Self.log(.photoTaken, self.context, ["photo": url.path])
                     let onSaved = self.onSaved
                     DispatchQueue.main.async { onSaved(url) }
-                } catch { NSLog("Latch: could not save photo: %@", error.localizedDescription) }
+                } catch { Self.notTaken(self.context, "could not be saved: \(error.localizedDescription)") }
             }
             self.stop(session)
         }

@@ -37,6 +37,7 @@ final class Locker: ObservableObject {
         didSet {
             guard relockPolicy != oldValue else { return }
             UserDefaults.standard.set(relockPolicy.storedValue, forKey: Self.relockKey)
+            ActivityLog.setting("Ask again", from: oldValue.title, to: relockPolicy.title)
             sessions.endAll()
         }
     }
@@ -52,6 +53,9 @@ final class Locker: ObservableObject {
     private static let concealDuration: TimeInterval = 10
     /// Checks in a row before falling back to minimizing, about a second.
     private static let checksBeforeMinimizing = 10
+
+    /// Posted when the user leaves the Mac.
+    static let userLeft = Notification.Name("LatchUserLeft")
 
     private static let relockKey = "relockPolicy"
     private let defaultsKey = "protectedBundleIdentifiers"
@@ -88,10 +92,10 @@ final class Locker: ObservableObject {
         // after they start, or not at all.
         let distributed = DistributedNotificationCenter.default()
         let wentAway = [
-            (workspace, NSWorkspace.willSleepNotification),
-            (workspace, NSWorkspace.screensDidSleepNotification),
-            (workspace, NSWorkspace.sessionDidResignActiveNotification),
-            (distributed, Notification.Name("com.apple.screensaver.didstart"))
+            (workspace, NSWorkspace.willSleepNotification, "Mac went to sleep"),
+            (workspace, NSWorkspace.screensDidSleepNotification, "display went to sleep"),
+            (workspace, NSWorkspace.sessionDidResignActiveNotification, "another user switched in"),
+            (distributed, Notification.Name("com.apple.screensaver.didstart"), "screen saver started")
         ]
         let cameBack = [
             (workspace, NSWorkspace.didWakeNotification),
@@ -99,15 +103,15 @@ final class Locker: ObservableObject {
             (workspace, NSWorkspace.sessionDidBecomeActiveNotification),
             (distributed, Notification.Name("com.apple.screensaver.didstop"))
         ]
-        for (center, name) in wentAway {
-            observe(center, name) { locker, _ in locker.endSessionsAndHide() }
+        for (center, name, reason) in wentAway {
+            observe(center, name) { locker, _ in locker.endSessionsAndHide(reason) }
         }
         for (center, name) in cameBack {
             observe(center, name) { locker, _ in locker.lockAfterReturn() }
         }
         observe(distributed, Notification.Name("com.apple.screenIsLocked")) { locker, _ in
             locker.isScreenLocked = true
-            locker.endSessionsAndHide()
+            locker.endSessionsAndHide("screen locked")
         }
         observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) { locker, _ in
             locker.isScreenLocked = false
@@ -146,13 +150,18 @@ final class Locker: ObservableObject {
 
     func addApp(bundleIdentifier: String) {
         guard !isProtected(bundleIdentifier) else { return }
-        protectedApps.append(ProtectedApp(bundleIdentifier: bundleIdentifier))
+        let app = ProtectedApp(bundleIdentifier: bundleIdentifier)
+        protectedApps.append(app)
         save()
+        ActivityLog.record(.appProtected, subject: bundleIdentifier, name: app.name)
     }
 
     func removeApp(bundleIdentifier: String) {
         protectedApps.removeAll { $0.bundleIdentifier == bundleIdentifier }
         save()
+        ActivityLog.record(
+            .appUnprotected, subject: bundleIdentifier, name: ProtectedApp(bundleIdentifier: bundleIdentifier).name
+        )
         // Adding it back later must not find it still unlocked.
         for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier) {
             sessions.end(app.processIdentifier)
@@ -175,6 +184,7 @@ final class Locker: ObservableObject {
     func lockAllNow() {
         // Without a PIN there would be no way to unlock again.
         guard PINStore.hasPIN() else { return }
+        ActivityLog.record(.lockedAll)
         sessions.endAll()
         for app in NSWorkspace.shared.runningApplications {
             guard let id = app.bundleIdentifier, isProtected(id) else { continue }
@@ -186,8 +196,9 @@ final class Locker: ObservableObject {
         }
     }
 
-    func unlock() {
+    func unlock(with method: UnlockMethod) {
         guard let app = pendingApp else { return }
+        log(.unlocked, app, method.detail)
         sessions.unlock(app.processIdentifier)
         concealed[app.processIdentifier] = nil
         isLocked = false
@@ -214,6 +225,7 @@ final class Locker: ObservableObject {
     /// about again the next time it comes to the front.
     func cancelUnlock() {
         guard let app = pendingApp else { return }
+        if lockWindow.isShowing { log(.unlockCancelled, app) }
         isLocked = false
         pendingApp = nil
         dismissLockWindow()
@@ -247,6 +259,7 @@ final class Locker: ObservableObject {
             // as switching away.
             // The user switched to something else while locked. Hide the
             // card, keep the protected app hidden. It locks again on return.
+            if lockWindow.isShowing, let pendingApp { log(.switchedAway, pendingApp, ["to": app.localizedName ?? id]) }
             dismissLockWindow()
         }
     }
@@ -261,6 +274,10 @@ final class Locker: ObservableObject {
         guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
               let id = app.bundleIdentifier, isProtected(id), !isUnlocked(app), PINStore.hasPIN() else { return }
         conceal(app)
+    }
+
+    private func log(_ kind: LogKind, _ app: NSRunningApplication, _ detail: [String: String] = [:]) {
+        ActivityLog.record(kind, subject: app.bundleIdentifier ?? "", name: app.localizedName ?? "", detail)
     }
 
     private func isUnlocked(_ app: NSRunningApplication) -> Bool {
@@ -279,7 +296,10 @@ final class Locker: ObservableObject {
 
     /// The user left the Mac. Apps are hidden now, not just locked, so their
     /// windows cannot be read behind another app by whoever comes back.
-    private func endSessionsAndHide() {
+    private func endSessionsAndHide(_ reason: String) {
+        NotificationCenter.default.post(name: Self.userLeft, object: nil)
+        // Several of these arrive together; the first one ends the sessions.
+        if !sessions.isEmpty { ActivityLog.record(.sessionsEnded, ["reason": reason]) }
         sessions.endAll()
         lockWindow.userLeft()
         hideLockedApps()

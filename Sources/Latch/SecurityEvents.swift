@@ -21,9 +21,12 @@ enum SecurityEvents {
         AlertSender.shared.attach(photo, to: alertID)
     }
 
-    private static func name(for context: String) -> String {
+    static func name(for context: String) -> String {
         switch context {
-        case "quit-latch", "latch-settings", "add-iphone": return "Latch"
+        case "quit-latch": return "Latch (quit)"
+        case "latch-settings": return "Latch (change PIN)"
+        case "add-iphone": return "Latch (add iPhone)"
+        case "activity-log": return "Latch (activity log)"
         default: return ProtectedApp(bundleIdentifier: context).name
         }
     }

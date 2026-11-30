@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let locker = Locker()
     private var statusBar: StatusBarController?
     private var settingsWindow: NSWindow?
+    private lazy var logWindow = LogWindowController()
     private var isPromptingToQuit = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -21,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         NSApp.mainMenu = makeMainMenu()
         statusBar = StatusBarController(appDelegate: self)
+        recordStart()
         locker.start()
         requestAccessibilityIfNeeded()
         IntruderCamera.requestAccessIfNeeded()
@@ -33,6 +35,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         locker.stop()
+        ActivityLog.record(RestartGuard.isHandingOver ? .handedOver : .quit)
+        ActivityLog.shared.flush()
+    }
+
+    /// With the settings that matter, so changes made outside Latch show too.
+    private func recordStart() {
+        let info = Bundle.main.infoDictionary
+        ActivityLog.shared.recordStart(isTakingOver: RestartGuard.hasOtherCopy, [
+            "version": info?["CFBundleShortVersionString"] as? String ?? "development",
+            "started by": RestartGuard.isActive ? "launchd" : "user or login",
+            "PIN set": PINStore.hasPIN() ? "yes" : "no",
+            "locked apps": locker.protectedApps.map(\.bundleIdentifier).sorted().joined(separator: " "),
+            "ask again": locker.relockPolicy.title,
+            "photos": PhotoMode.load().title,
+            "alerts": AlertMode.load().title,
+            "iPhones": String(PhoneStore.phones().count)
+        ])
     }
 
     func openSettings() {
@@ -43,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-        let view = SettingsView(locker: locker)
+        let view = SettingsView(locker: locker, openLog: { [weak self] in self?.openActivityLog() })
         let window = NSWindow(contentViewController: NSHostingController(rootView: view))
         window.title = "Latch Settings"
         window.styleMask = [.titled, .closable, .miniaturizable]
@@ -53,6 +72,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Needs the PIN: the log shows which apps were used, when, and by whom.
+    func openActivityLog() {
+        locker.cancelUnlock()
+        logWindow.open()
     }
 
     func lockAllNow() {

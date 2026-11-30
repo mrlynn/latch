@@ -78,6 +78,8 @@ struct UnlockSessions {
         sessions[pid] = nil
     }
 
+    var isEmpty: Bool { sessions.isEmpty }
+
     mutating func endAll() {
         sessions.removeAll()
     }

@@ -48,13 +48,21 @@ final class PINGate {
             attempts.recordSuccess()
             return .correct
         }
-        if attempts.recordWrongPIN() { SecurityEvents.failed(context: context) }
+        let needsPhoto = attempts.recordWrongPIN()
+        ActivityLog.record(.wrongPIN, subject: context, name: SecurityEvents.name(for: context))
+        if attempts.isLockedOut() {
+            ActivityLog.record(.lockedOut, subject: context, name: SecurityEvents.name(for: context), [
+                "wait": "\(FailedAttempts.lockoutDuration.components.seconds) seconds"
+            ])
+        }
+        if needsPhoto { SecurityEvents.failed(context: context) }
         return attempts.isLockedOut() ? .lockedOut : .wrong
     }
 
     /// macOS reports this only after rejecting several fingers in a row, so a
     /// single report already counts as repeated failure.
     func touchIDRejected(context: String) {
+        ActivityLog.record(.touchIDRejected, subject: context, name: SecurityEvents.name(for: context))
         SecurityEvents.failed(context: context)
     }
 

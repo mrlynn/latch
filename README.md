@@ -72,6 +72,35 @@ Drag `Latch.app` to `/Applications` to keep it. For daily use, turn on
 4. Add the apps you want to lock. Quit the target app first, then relaunch
    it to confirm the lock card appears.
 
+## Activity log
+
+Choose Activity Log in the menu, or in Settings. It needs the PIN each time,
+and closes when you leave the Mac. It records:
+
+- Unlock requests, unlocks and how (PIN, Touch ID, or which iPhone),
+  cancellations, and when and why everything locked again.
+- Wrong PINs, lockouts, rejected Touch ID and rejected iPhone approvals. Never
+  what was typed.
+- Photos, with the picture, and why a photo could not be taken.
+- iPhones added and removed, alerts sent or failed, PIN changes, every setting
+  changed, and apps added or removed.
+- Latch starting (with its settings at the time), quitting, or ending without
+  quitting, such as being killed.
+- The log being opened, exported, cleared or trimmed.
+
+Filter by category, period, warnings or text, and export what is shown as CSV
+or JSON. Entries are kept for 1 year unless you change it. Photos are separate
+and are never deleted by Latch.
+
+Each entry is chained to the one before with a keyed hash. The key and the
+position of the last entry are in the Keychain, so changing, removing, adding
+or reordering entries in the file shows as a red bar. This makes tampering
+evident, not impossible: someone with your login password who also deletes the
+Keychain item can start a fresh, empty log, and Latch cannot record what
+happens while it is not running.
+
+Using an app that is still unlocked is not recorded.
+
 ## Unlocking with an iPhone
 
 Latch Remote (iOS 17 or later) is the `LatchRemote` scheme in
@@ -158,7 +187,9 @@ Latch is a deterrent, not security.
 
 - PIN hash: Keychain, service `com.mlynn.latch`, account `pin`.
 - Locked app list and settings: UserDefaults for `com.mlynn.latch`.
-- Photos of failed attempts: `~/.latch/photos`, readable only by you.
+- Activity log: `~/Library/Application Support/Latch/log`, readable only by you.
+  Its key: Keychain, account `activity-log`.
+- Photos: `~/.latch/photos`, readable only by you.
 - Paired iPhones and the Mac's signing key: Keychain, service
   `com.mlynn.latch`, accounts `phones` and `mac-identity`.
 - Alerts waiting to be sent: `~/Library/Application Support/Latch`.
@@ -190,6 +221,8 @@ xcrun stapler staple Latch.app
 - `LaunchAgents` - the launchd agent that goes inside `Latch.app`.
 - `Sources/Latch/ScreenCover.swift` - the frosted cover behind the prompt.
 - `Sources/Latch/Alert*.swift`, `SecurityEvents.swift` - iPhone alerts.
+- `Sources/Latch/ActivityLog` - the log, its viewer and export.
+- `Sources/Latch/KeychainItem.swift` - Keychain access.
 - `Sources/Latch/PINGate.swift` - checks PINs, counts failures.
 - `Sources/Latch/IntruderCamera.swift` - the photo after failed attempts.
 - `Sources/Latch/PINPrompt.swift` - the PIN alert for quitting and adding a phone.

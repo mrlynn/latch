@@ -15,7 +15,11 @@ struct PhoneSettingsView: View {
                         Text(phone.name)
                         Spacer()
                         Button("Remove") {
-                            if !PhoneStore.remove(id: phone.id) { message = "Could not change the Keychain." }
+                            if PhoneStore.remove(id: phone.id) {
+                                ActivityLog.record(.phoneRemoved, subject: phone.id, name: phone.name)
+                            } else {
+                                message = "Could not change the Keychain."
+                            }
                             phones = PhoneStore.phones()
                         }
                     }
@@ -59,6 +63,7 @@ struct PhoneSettingsView: View {
             title: "Add an iPhone?", info: "Enter your PIN. An added iPhone can unlock every locked app.",
             button: "Continue", context: "add-iphone"
         ) else { return }
+        ActivityLog.record(.phonePairingStarted)
         isPairing = true
     }
 }
@@ -85,7 +90,10 @@ private struct PairingView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
-            Button("Cancel") { finish(nil) }
+            Button("Cancel") {
+                ActivityLog.record(.phonePairingEnded, ["result": "cancelled"])
+                finish(nil)
+            }
                 .keyboardShortcut(.cancelAction)
         }
         .padding(20)
@@ -93,7 +101,7 @@ private struct PairingView: View {
         .onAppear {
             code = pairing.beginPairing(
                 onPaired: { _ in finish(nil) },
-                onFailure: { finish($0 == .expired ? "The code expired." : "Latch cannot use the local network. Check Privacy & Security > Local Network.") }
+                onFailure: { failure in finish(failure == .expired ? "The code expired." : "Latch cannot use the local network. Check Privacy & Security > Local Network.") }
             )
             if code == nil { finish("Could not read the Keychain.") }
         }
@@ -102,6 +110,7 @@ private struct PairingView: View {
 
     private func finish(_ message: String?) {
         pairing.cancel()
+        if let message { ActivityLog.record(.phonePairingEnded, ["result": message]) }
         done(message)
     }
 }

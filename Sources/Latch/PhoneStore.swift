@@ -1,12 +1,9 @@
 import CryptoKit
 import Foundation
-import Security
 
 /// The Mac's own key and the paired iPhones, in the Keychain. Not in
 /// UserDefaults: anyone could add a phone there with `defaults write`.
 enum PhoneStore {
-    private static let service = "com.mlynn.latch"
-
     private struct Identity: Codable {
         var macID: String
         var key: Data
@@ -54,38 +51,10 @@ enum PhoneStore {
         }
     }
 
-    // MARK: - Keychain
-
-    private enum ReadResult { case found(Data), missing, failed }
-
     private static func save(_ phones: [PairedPhone]) -> Bool {
         (try? JSONEncoder().encode(phones)).map { write($0, "phones") } ?? false
     }
 
-    private static func query(_ account: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service,
-         kSecAttrAccount as String: account]
-    }
-
-    private static func read(_ account: String) -> ReadResult {
-        var request = query(account)
-        request[kSecReturnData as String] = true
-        request[kSecMatchLimit as String] = kSecMatchLimitOne
-        var item: CFTypeRef?
-        switch SecItemCopyMatching(request as CFDictionary, &item) {
-        case errSecSuccess: return (item as? Data).map(ReadResult.found) ?? .failed
-        case errSecItemNotFound: return .missing
-        default: return .failed
-        }
-    }
-
-    private static func write(_ data: Data, _ account: String) -> Bool {
-        let update = SecItemUpdate(query(account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        guard update == errSecItemNotFound else { return update == errSecSuccess }
-        var item = query(account)
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
-    }
+    private static func read(_ account: String) -> KeychainItem.ReadResult { KeychainItem(account: account).read() }
+    private static func write(_ data: Data, _ account: String) -> Bool { KeychainItem(account: account).write(data) }
 }

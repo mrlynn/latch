@@ -107,7 +107,14 @@ final class AlertSender {
                 try await save(item)
                 sent = true
                 problem = nil
+                if case .alert(let alert) = item {
+                    ActivityLog.record(.alertSent, subject: alert.id, name: alert.appName, ["message": alert.message])
+                }
             } catch {
+                // Retried every minute; once is enough for the log.
+                if problem == nil {
+                    ActivityLog.record(.alertFailed, ["reason": error.localizedDescription])
+                }
                 problem = error.localizedDescription
                 hasZone = false
                 // Would fail forever and hold up everything behind it.

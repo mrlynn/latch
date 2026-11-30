@@ -19,10 +19,12 @@ final class StatusBarController {
     private func buildMenu() {
         let menu = NSMenu()
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        let log = NSMenuItem(title: "Activity Log…", action: #selector(openLog), keyEquivalent: "")
         let lockAll = NSMenuItem(title: "Lock All Now", action: #selector(lockAllNow), keyEquivalent: "l")
         let quit = NSMenuItem(title: "Quit Latch", action: #selector(quit), keyEquivalent: "q")
-        for item in [settings, lockAll, quit] { item.target = self }
+        for item in [settings, log, lockAll, quit] { item.target = self }
         menu.addItem(settings)
+        menu.addItem(log)
         menu.addItem(lockAll)
         menu.addItem(.separator())
         menu.addItem(quit)
@@ -31,6 +33,10 @@ final class StatusBarController {
 
     @objc private func openSettings() {
         appDelegate?.openSettings()
+    }
+
+    @objc private func openLog() {
+        appDelegate?.openActivityLog()
     }
 
     @objc private func lockAllNow() {

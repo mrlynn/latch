@@ -124,6 +124,8 @@ enum RestartGuard {
         NSApp.terminate(nil)
     }
 
+    static var hasOtherCopy: Bool { otherCopy != nil }
+
     private static var otherCopy: NSRunningApplication? {
         guard let id = Bundle.main.bundleIdentifier else { return nil }
         return NSRunningApplication.runningApplications(withBundleIdentifier: id)
