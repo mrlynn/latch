@@ -155,8 +155,8 @@ Both devices need the same iCloud account. Details and limits:
   database and stay until you delete them in Latch Remote. The text of the
   notification passes through Apple's push service.
 - "Every time" includes you.
-- Builds signed for development use iCloud's development environment. Before
-  distributing a build, deploy the schema to production in CloudKit Console.
+- Builds signed for development use iCloud's development environment, and
+  distributed ones use production. Alerts do not cross between them.
 
 ## Honest limits
 
@@ -214,9 +214,16 @@ xcrun stapler staple Release/Latch.app
 
 Developer ID builds use iCloud's production environment, development builds
 (Xcode and `make-cloud-app.sh`) use the development one, and alerts do not
-cross between them. For alerts with a Developer ID build, deploy the schema to
-production in CloudKit Console, and install Latch Remote from TestFlight or as
-an Ad Hoc build.
+cross between them. For alerts with a Developer ID build, install Latch Remote
+as an Ad Hoc build, on an iPhone registered in the developer account:
+
+```sh
+sh Scripts/make-adhoc-remote.sh   # makes Release/LatchRemote.ipa
+xcrun devicectl device install app --device <device> Release/LatchRemote.ipa
+```
+
+Then turn alerts off and on again in Latch Remote. The schema is already in
+production; after changing it, deploy it again in CloudKit Console.
 
 ## Files
 
