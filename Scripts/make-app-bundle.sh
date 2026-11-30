@@ -10,12 +10,15 @@ mkdir -p "$APP/Contents/MacOS"
 cp ".build/release/Latch" "$APP/Contents/MacOS/Latch"
 mkdir -p "$APP/Contents/Library/LaunchAgents"
 cp LaunchAgents/com.mlynn.latch.agent.plist "$APP/Contents/Library/LaunchAgents/"
+mkdir -p "$APP/Contents/Resources"
+cp Assets/macOS/Latch.icns "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>Latch</string>
+    <key>CFBundleIconFile</key><string>Latch</string>
     <key>CFBundleIdentifier</key><string>com.mlynn.latch</string>
     <key>CFBundleName</key><string>Latch</string>
     <key>CFBundlePackageType</key><string>APPL</string>

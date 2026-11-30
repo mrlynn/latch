@@ -218,6 +218,7 @@ xcrun stapler staple Latch.app
 - `Sources/Latch/UnlockSessions.swift` - which apps are unlocked, for how long.
 - `Sources/Latch/LockWindowController.swift` - the lock card, Touch ID, PIN.
 - `Sources/Latch/RestartGuard.swift` - restart after a kill, via launchd.
+- `Assets` - the app icons.
 - `LaunchAgents` - the launchd agent that goes inside `Latch.app`.
 - `Sources/Latch/ScreenCover.swift` - the frosted cover behind the prompt.
 - `Sources/Latch/Alert*.swift`, `SecurityEvents.swift` - iPhone alerts.
