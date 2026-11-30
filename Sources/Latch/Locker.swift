@@ -41,6 +41,18 @@ final class Locker: ObservableObject {
         }
     }
 
+    private struct Concealment {
+        let app: NSRunningApplication
+        /// Hidden apps are watched this long; each reappearance starts over.
+        var until: Date
+        var visibleChecks = 0
+    }
+
+    private static let concealInterval: TimeInterval = 0.1
+    private static let concealDuration: TimeInterval = 10
+    /// Checks in a row before falling back to minimizing, about a second.
+    private static let checksBeforeMinimizing = 10
+
     private static let relockKey = "relockPolicy"
     private let defaultsKey = "protectedBundleIdentifiers"
     private var pendingApp: NSRunningApplication?
@@ -52,6 +64,9 @@ final class Locker: ObservableObject {
     /// Until then, another app coming to the front is taken to be macOS
     /// picking a successor for the app we just hid, not the user switching.
     private var ignoreSwitchesUntil = Date.distantPast
+    /// Locked apps being kept hidden, see conceal(_:).
+    private var concealed: [pid_t: Concealment] = [:]
+    private var concealTimer: Timer?
     /// Windows we minimized ourselves, so unlocking restores only those.
     private var minimizedWindows: [pid_t: [AXUIElement]] = [:]
 
@@ -64,6 +79,8 @@ final class Locker: ObservableObject {
         let workspace = NSWorkspace.shared.notificationCenter
         observe(workspace, NSWorkspace.didActivateApplicationNotification) { $0.handleActivation($1) }
         observe(workspace, NSWorkspace.didDeactivateApplicationNotification) { $0.handleDeactivation($1) }
+        observe(workspace, NSWorkspace.didLaunchApplicationNotification) { $0.handleAppearance($1) }
+        observe(workspace, NSWorkspace.didUnhideApplicationNotification) { $0.handleAppearance($1) }
         observe(workspace, NSWorkspace.didTerminateApplicationNotification) { $0.handleTermination($1) }
 
         // Leaving the Mac ends every unlock session. The screen saver and
@@ -116,6 +133,8 @@ final class Locker: ObservableObject {
     func stop() {
         observers.forEach { $0.center.removeObserver($0.token) }
         observers.removeAll()
+        concealed.removeAll()
+        updateConcealTimer()
         Array(minimizedWindows.keys).forEach(restoreMinimizedWindows)
     }
 
@@ -137,6 +156,7 @@ final class Locker: ObservableObject {
         // Adding it back later must not find it still unlocked.
         for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier) {
             sessions.end(app.processIdentifier)
+            concealed[app.processIdentifier] = nil
         }
         // Do not leave an app we no longer protect stuck behind the card.
         if let app = pendingApp, app.bundleIdentifier == bundleIdentifier {
@@ -169,6 +189,7 @@ final class Locker: ObservableObject {
     func unlock() {
         guard let app = pendingApp else { return }
         sessions.unlock(app.processIdentifier)
+        concealed[app.processIdentifier] = nil
         isLocked = false
         pendingApp = nil
         dismissLockWindow()
@@ -235,6 +256,13 @@ final class Locker: ObservableObject {
         sessions.leave(app.processIdentifier)
     }
 
+    /// A locked app launched, or came out of hiding without being activated.
+    private func handleAppearance(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              let id = app.bundleIdentifier, isProtected(id), !isUnlocked(app), PINStore.hasPIN() else { return }
+        conceal(app)
+    }
+
     private func isUnlocked(_ app: NSRunningApplication) -> Bool {
         sessions.isUnlocked(app.processIdentifier, policy: relockPolicy)
     }
@@ -277,6 +305,7 @@ final class Locker: ObservableObject {
     private func handleTermination(_ note: Notification) {
         guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
         minimizedWindows[app.processIdentifier] = nil
+        concealed[app.processIdentifier] = nil
         sessions.end(app.processIdentifier)
         if app.processIdentifier == pendingApp?.processIdentifier {
             isLocked = false
@@ -295,20 +324,56 @@ final class Locker: ObservableObject {
         lockWindow.show(for: app)
     }
 
-    /// Hides the app. A freshly launched app can ignore the first request, so
-    /// this checks back, and minimizes its windows if hiding keeps failing.
-    private func conceal(_ app: NSRunningApplication, attempt: Int = 0) {
+    /// Hides the app and keeps it hidden. Hiding once is not enough: an app
+    /// that is still launching can ignore it, or obey and then show its
+    /// windows anyway. Watched while its prompt is up, and for a while after
+    /// it last had to be hidden.
+    private func conceal(_ app: NSRunningApplication) {
+        let until = Date().addingTimeInterval(Self.concealDuration)
+        concealed[app.processIdentifier, default: Concealment(app: app, until: until)].until = until
+        hide(app)
+        updateConcealTimer()
+    }
+
+    private func hide(_ app: NSRunningApplication) {
         ignoreSwitchesUntil = Date().addingTimeInterval(1.0)
         app.hide()
-        if attempt >= 2 { minimizeWindows(of: app.processIdentifier) }
-        guard attempt < 6 else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
-            guard let self, !app.isTerminated, !app.isHidden,
-                  let id = app.bundleIdentifier, self.isProtected(id) else { return }
-            // Unlocked in the meantime.
-            if self.isUnlocked(app) { return }
-            self.conceal(app, attempt: attempt + 1)
+    }
+
+    private func updateConcealTimer() {
+        if concealed.isEmpty {
+            concealTimer?.invalidate()
+            concealTimer = nil
+        } else if concealTimer == nil {
+            let timer = Timer(timeInterval: Self.concealInterval, repeats: true) { [weak self] _ in
+                self?.enforceConcealment()
+            }
+            // Also while a menu or an alert is open.
+            RunLoop.main.add(timer, forMode: .common)
+            concealTimer = timer
         }
+    }
+
+    private func enforceConcealment() {
+        for (pid, var entry) in concealed {
+            let app = entry.app
+            guard !app.isTerminated, let id = app.bundleIdentifier, isProtected(id), !isUnlocked(app) else {
+                concealed[pid] = nil
+                continue
+            }
+            if app.isHidden {
+                entry.visibleChecks = 0
+                let hasPrompt = isLocked && pendingApp?.processIdentifier == pid
+                concealed[pid] = hasPrompt || Date() < entry.until ? entry : nil
+                continue
+            }
+            hide(app)
+            entry.until = Date().addingTimeInterval(Self.concealDuration)
+            entry.visibleChecks += 1
+            if entry.visibleChecks % Self.checksBeforeMinimizing == 0 { minimizeWindows(of: pid) }
+            concealed[pid] = entry
+        }
+        updateConcealTimer()
     }
 
     /// Undo minimizeWindows(of:): without this, an app locked via the

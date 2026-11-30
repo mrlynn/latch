@@ -115,6 +115,8 @@ Latch is a deterrent, not security.
   the lid closed or no camera, nothing is taken. Anyone using your Mac account
   can open or delete the photos. Check your local rules before photographing
   other people.
+- A locked app that is launching can flash on screen for a fraction of a
+  second before Latch hides it.
 - The lock card floats above everything, including full-screen apps. If
   that annoys you, the lock still holds: the protected app stays hidden
   until you unlock it.
