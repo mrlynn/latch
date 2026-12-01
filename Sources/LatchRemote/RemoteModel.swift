@@ -65,7 +65,9 @@ final class RemoteModel: ObservableObject {
     }
 
     func remove(_ mac: PairedMac) {
-        let rest = macs.filter { $0.id != mac.id }
+        // Read again: the others' command numbers must not go back.
+        guard let saved = MacStore.load() else { return show(error: "Could not read the Keychain.") }
+        let rest = saved.filter { $0.id != mac.id }
         if MacStore.save(rest) { macs = rest } else { show(error: "Could not change the Keychain.") }
     }
 
@@ -91,7 +93,10 @@ final class RemoteModel: ObservableObject {
         }
     }
 
-    private struct RemoteError: Error { var text: String }
+    private struct RemoteError: LocalizedError {
+        var text: String
+        var errorDescription: String? { text }
+    }
 
     // MARK: - Actions
 
@@ -99,10 +104,16 @@ final class RemoteModel: ObservableObject {
         _ = try await authenticate("Add \(offer.macName)")
         guard let saved = MacStore.load() else { throw RemoteError(text: "Could not read the Keychain.") }
         let key: (publicKey: Data, blob: Data)
-        do { key = try PhoneKey.create() } catch { throw RemoteError(text: "Set up Face ID and a passcode first.") }
+        let lockKey: (publicKey: Data, blob: Data)?
+        do {
+            key = try PhoneKey.create()
+            lockKey = offer.takesLockKey ? try PhoneKey.createLockKey() : nil
+        } catch { throw RemoteError(text: "Set up Face ID and a passcode first.") }
         let mac = PairedMac(id: offer.macID, name: offer.macName, macKey: offer.macKey,
-                            phoneID: UUID().uuidString, keyBlob: key.blob)
-        let request = offer.request(phoneID: mac.phoneID, name: UIDevice.current.name, publicKey: key.publicKey)
+                            phoneID: UUID().uuidString, keyBlob: key.blob, lockKeyBlob: lockKey?.blob)
+        let request = offer.request(
+            phoneID: mac.phoneID, name: UIDevice.current.name, publicKey: key.publicKey, lockKey: lockKey?.publicKey
+        )
         // Saved first: the Mac must never trust a key this phone has lost.
         let updated = saved.filter { $0.id != mac.id } + [mac]
         guard MacStore.save(updated) else { throw RemoteError(text: "Could not save to the Keychain.") }

@@ -42,6 +42,8 @@ Changing it locks everything again.
   If you replace Latch with a copy signed differently, quit it first, then open
   the new one: it takes about 20 seconds to set this up again, then restarts and
   locks your apps.
+- Settings and the activity log need the PIN each time they are opened, and
+  close when you leave the Mac or choose Lock All Now.
 - Launch at login via SMAppService.
 
 ## Build and run
@@ -78,7 +80,7 @@ Drag `Latch.app` to `/Applications` to keep it. For daily use, turn on
 ## Activity log
 
 Choose Activity Log in the menu, or in Settings. It needs the PIN each time,
-and closes when you leave the Mac. It records:
+and closes when you leave the Mac or choose Lock All Now. It records:
 
 - Unlock requests, unlocks and how (PIN, Touch ID, or which iPhone),
   cancellations, and when and why everything locked again.
@@ -89,7 +91,7 @@ and closes when you leave the Mac. It records:
   changed, and apps added or removed.
 - Latch starting (with its settings at the time), quitting, or ending without
   quitting, such as being killed.
-- The log being opened, exported, cleared or trimmed.
+- Settings opened, and the log being opened, exported, cleared or trimmed.
 
 Filter by category, period, warnings or text, and export what is shown as CSV
 or JSON. Entries are kept for 1 year unless you change it. Photos are separate
@@ -133,6 +135,36 @@ guest or office networks block devices from seeing each other. Being on the
 same network does not prove the phone is beside the Mac, so only approve a
 code you scanned yourself.
 
+## Locking from an iPhone
+
+Latch Remote can lock every protected app, or one, on any network. Off by default. It
+goes through your own iCloud, like alerts, and needs the same builds and the
+same iCloud account on both devices (see Alerts below).
+
+1. If your iPhone was added before this existed, remove it in Latch Settings
+   and add it again.
+2. Turn on "Allow locking from iPhone" in Latch Settings and enter your PIN.
+3. In Latch Remote, tap Lock All Apps, or Lock One App to choose.
+
+How it works:
+
+- The command is signed by a key in the Secure Enclave that the Mac accepts for
+  locking only. It needs no Face ID, so anyone holding the unlocked iPhone can
+  lock your apps, but not unlock them.
+- Latch Remote shows "Locked" only after the Mac has signed a reply.
+- Lock One App shows the list the Mac last sent, with its time. It may be out of
+  date, so locking is offered for every app on it.
+- The Mac checks every 5 seconds while an app is unlocked or visible, and every
+  5 minutes when all are locked.
+- Alerts have buttons to lock the app or all apps, and Siri and Shortcuts have
+  "Lock All Apps on Mac". Add a shortcut with it to the Home Screen, Control
+  Center or the Action button. All need the iPhone unlocked.
+- If the Mac is offline, the command waits, and locks when it is back, for up to
+  a day. A sleeping Mac is already locked.
+- It hides apps, like Lock All Now, and closes Settings and the activity log. It does not lock the Mac, and the PIN and
+  Touch ID still unlock at the Mac. Someone who turns off the network or gets
+  past Latch (see Honest limits) gets past this too.
+
 ## Alerts on your iPhone
 
 Latch can alert your iPhone when someone fails to unlock an app, or every time
@@ -153,7 +185,8 @@ Both devices need the same iCloud account. Details and limits:
 - Apple does not promise that a notification arrives at once, or at all.
 - The app's name, Mac's name, time and any photo go to your private iCloud
   database and stay until you delete them in Latch Remote. The text of the
-  notification passes through Apple's push service.
+  notification passes through Apple's push service. While locking from iPhone
+  is on, the app's and Mac's identifiers do too, for the alert's buttons.
 - "Every time" includes you.
 - Builds signed for development use iCloud's development environment, and
   distributed ones use production. Alerts do not cross between them.
@@ -196,9 +229,13 @@ Latch is a deterrent, not security.
 - Paired iPhones and the Mac's signing key: Keychain, service
   `com.mlynn.latch`, accounts `phones` and `mac-identity`.
 - Alerts waiting to be sent: `~/Library/Application Support/Latch`.
+- The newest lock command from each iPhone: Keychain, account `remote-history`.
 - No server of ours and no analytics. The network is used to answer a paired
   iPhone on the local network while a code is on screen and, only if you turn
-  on alerts, to save them to your iCloud.
+  on alerts or locking from iPhone, to use your iCloud. Lock commands, replies
+  and the list of locked apps are encrypted there. Commands and replies are
+  deleted once answered and read, and the list when you turn locking off. A reply the
+  iPhone never reads is deleted after a day, when Latch next starts.
 
 ## Sharing it
 
@@ -244,10 +281,13 @@ production; after changing it, deploy it again in CloudKit Console.
 - `Sources/Latch/IntruderCamera.swift` - the photo after failed attempts.
 - `Sources/Latch/PINPrompt.swift` - the PIN alert for quitting and adding a phone.
 - `Sources/Latch/Phone*.swift` - iPhone pairing, listener, storage, settings.
+- `Sources/Latch/RemoteCommandReceiver.swift`, `RemoteExchange.swift` - lock
+  commands from an iPhone.
 - `Sources/Latch/Shared` - the protocol, compiled into both apps.
 - `Sources/LatchRemote` - the iPhone app.
 - `Sources/Latch/PINStore.swift` - Keychain PIN storage.
 - `Sources/Latch/StatusBarController.swift` - menu bar icon and menu.
 - `Sources/Latch/SettingsView.swift` - SwiftUI settings.
+- `Sources/Latch/SettingsWindowController.swift` - asks for the PIN before Settings.
 - `Tests/LatchTests` - unit tests, run with `swift test`.
 - `Scripts/make-app-bundle.sh` - builds a `Latch.app` bundle.

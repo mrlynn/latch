@@ -63,6 +63,9 @@ struct PairingOffer: Codable, Equatable {
     var macID: String
     var macName: String
     var macKey: Data
+    /// 2 takes a lock key too. Missing from older Macs.
+    var version: Int? = 2
+    var takesLockKey: Bool { (version ?? 1) >= 2 }
 
     var url: URL? { PhoneLink.url("pair", self) }
     init?(url: URL) {
@@ -74,22 +77,29 @@ struct PairingOffer: Codable, Equatable {
         (self.macName, self.macKey) = (macName, macKey)
     }
 
-    func request(phoneID: String, name: String, publicKey: Data) -> PairRequest {
-        PairRequest(phoneID: phoneID, name: name, publicKey: publicKey,
-                    mac: tag(requestTranscript(phoneID, name, publicKey)))
+    func request(phoneID: String, name: String, publicKey: Data, lockKey: Data? = nil) -> PairRequest {
+        PairRequest(phoneID: phoneID, name: name, publicKey: publicKey, lockKey: lockKey,
+                    mac: tag(requestTranscript(phoneID, name, publicKey, lockKey)))
     }
 
     func accepts(_ request: PairRequest) -> Bool {
-        isValid(request.mac, requestTranscript(request.phoneID, request.name, request.publicKey))
-            && (try? P256.Signing.PublicKey(x963Representation: request.publicKey)) != nil
+        isValid(request.mac, requestTranscript(request.phoneID, request.name, request.publicKey, request.lockKey))
+            && isKey(request.publicKey)
+            // The same key for both would let the lock key unlock.
+            && request.lockKey.map { isKey($0) && $0 != request.publicKey } ?? true
     }
 
     func reply(to request: PairRequest) -> Data { tag(replyTranscript(request.phoneID)) }
 
     func acceptsReply(_ mac: Data, phoneID: String) -> Bool { isValid(mac, replyTranscript(phoneID)) }
 
-    private func requestTranscript(_ phoneID: String, _ name: String, _ key: Data) -> Data {
-        phoneTranscript("latch-pair-request-v1", [macID.bytes, macKey, phoneID.bytes, name.bytes, key])
+    private func requestTranscript(_ phoneID: String, _ name: String, _ key: Data, _ lockKey: Data?) -> Data {
+        let fields = [macID.bytes, macKey, phoneID.bytes, name.bytes, key]
+        guard let lockKey else { return phoneTranscript("latch-pair-request-v1", fields) }
+        return phoneTranscript("latch-pair-request-v2", fields + [lockKey])
+    }
+    private func isKey(_ data: Data) -> Bool {
+        (try? P256.Signing.PublicKey(x963Representation: data)) != nil
     }
     private func replyTranscript(_ phoneID: String) -> Data {
         phoneTranscript("latch-pair-reply-v1", [macID.bytes, phoneID.bytes])
@@ -106,6 +116,7 @@ struct PairRequest: Codable, Equatable {
     var phoneID: String
     var name: String
     var publicKey: Data
+    var lockKey: Data?
     var mac: Data
 }
 
@@ -114,6 +125,8 @@ struct PairedPhone: Codable, Equatable, Identifiable {
     var id: String
     var name: String
     var publicKey: Data
+    /// Accepted for locking only. Missing for phones added before Latch had it.
+    var lockKey: Data?
 }
 
 // MARK: - Unlocking

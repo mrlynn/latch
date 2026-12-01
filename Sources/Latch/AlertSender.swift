@@ -80,11 +80,14 @@ final class AlertSender {
     }
 
     /// Returns the alert's id, or nil if this kind is not sent.
-    func send(_ kind: LatchAlert.Kind, appName: String) -> String? {
+    func send(_ kind: LatchAlert.Kind, appName: String, appID: String?) -> String? {
         guard Self.isSupported, AlertMode.load().includes(kind) else { return nil }
+        let macID = RemoteCommandReceiver.isEnabled && PhoneStore.phones().contains { $0.lockKey != nil }
+            ? PhoneStore.identity()?.macID : nil
         let alert = LatchAlert(
             id: UUID().uuidString, kind: kind, appName: appName,
-            macName: Host.current().localizedName ?? "your Mac", date: Date()
+            macName: Host.current().localizedName ?? "your Mac", date: Date(),
+            macID: macID, appID: macID == nil ? nil : appID
         )
         queue.add(.alert(alert))
         start()
@@ -143,6 +146,17 @@ final class AlertSender {
             _ = try await database.save(CKRecordZone(zoneID: AlertCloud.zoneID))
             hasZone = true
         }
+        do {
+            try await save(record)
+        } catch let error as CKError where error.code == .invalidArguments || error.code == .partialFailure {
+            // Production iCloud without the newer fields. The alert matters
+            // more than its buttons.
+            guard case .alert(let alert) = item, alert.macID != nil else { throw error }
+            try await save(alert.withoutLocking.record)
+        }
+    }
+
+    private func save(_ record: CKRecord) async throws {
         // Overwrites, so sending twice after a lost reply makes no duplicate.
         let (results, _) = try await database.modifyRecords(
             saving: [record], deleting: [], savePolicy: .allKeys, atomically: true

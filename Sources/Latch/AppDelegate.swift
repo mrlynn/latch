@@ -5,7 +5,11 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let locker = Locker()
     private var statusBar: StatusBarController?
-    private var settingsWindow: NSWindow?
+    private lazy var settingsWindow = SettingsWindowController { [unowned self] in
+        NSHostingController(rootView: SettingsView(
+            locker: locker, openLog: { [weak self] in self?.openActivityLog() }
+        ))
+    }
     private lazy var logWindow = LogWindowController()
     private var isPromptingToQuit = false
 
@@ -27,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         requestAccessibilityIfNeeded()
         IntruderCamera.requestAccessIfNeeded()
         AlertSender.shared.start()
+        RemoteCommandReceiver.shared.start(locker: locker)
         RestartGuard.repairIfNeeded()
         // First run: there is no PIN yet, so open Settings to set one.
         if !PINStore.hasPIN() {
@@ -51,28 +56,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "ask again": locker.relockPolicy.title,
             "photos": PhotoMode.load().title,
             "alerts": AlertMode.load().title,
+            "lock from iPhone": RemoteCommandReceiver.isEnabled ? "on" : "off",
             "iPhones": String(PhoneStore.phones().count)
         ])
     }
 
+    /// Needs the PIN: Settings can undo every lock.
     func openSettings() {
         // The cover would be in front of it. The app stays locked.
         locker.cancelUnlock()
-        if let window = settingsWindow {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-        let view = SettingsView(locker: locker, openLog: { [weak self] in self?.openActivityLog() })
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = "Latch Settings"
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.setContentSize(NSSize(width: 460, height: 580))
-        window.center()
-        window.isReleasedWhenClosed = false
-        settingsWindow = window
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow.open()
     }
 
     /// Needs the PIN: the log shows which apps were used, when, and by whom.

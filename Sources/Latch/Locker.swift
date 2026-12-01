@@ -54,8 +54,10 @@ final class Locker: ObservableObject {
     /// Checks in a row before falling back to minimizing, about a second.
     private static let checksBeforeMinimizing = 10
 
-    /// Posted when the user leaves the Mac.
+    /// Posted when the user leaves the Mac or locks everything. Closes the
+    /// windows that needed the PIN.
     static let userLeft = Notification.Name("LatchUserLeft")
+    static let didUnlock = Notification.Name("LatchDidUnlock")
 
     private static let relockKey = "relockPolicy"
     private let defaultsKey = "protectedBundleIdentifiers"
@@ -185,6 +187,85 @@ final class Locker: ObservableObject {
         // Without a PIN there would be no way to unlock again.
         guard PINStore.hasPIN() else { return }
         ActivityLog.record(.lockedAll)
+        hideAndLockAll()
+    }
+
+    /// A command from a paired iPhone.
+    func lock(_ command: RemoteCommand, for phone: PairedPhone) -> RemoteReply.Result {
+        command.action == RemoteCommand.lockApp ? lockApp(command.appID, for: phone) : lockAll(for: phone)
+    }
+
+    private func lockApp(_ id: String, for phone: PairedPhone) -> RemoteReply.Result {
+        guard PINStore.hasPIN() else { return .noPIN }
+        guard isProtected(id) else { return .notProtected }
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier == id }
+        let result: RemoteReply.Result = apps.contains(where: isExposed) ? .locked : .alreadyLocked
+        ActivityLog.record(.remoteLocked, subject: phone.id, name: phone.name, [
+            "app": ProtectedApp(bundleIdentifier: id).name, "result": result.rawValue
+        ])
+        NotificationCenter.default.post(name: Self.userLeft, object: nil)
+        // A code on screen must not unlock what was just locked.
+        if pendingApp?.bundleIdentifier == id { lockWindow.userLeft() }
+        apps.forEach { sessions.end($0.processIdentifier) }
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        for app in apps {
+            if app.processIdentifier == front, !isScreenLocked, Self.isOnScreen {
+                lock(app)
+            } else {
+                conceal(app)
+            }
+        }
+        return result
+    }
+
+    /// What Latch Remote shows.
+    var remoteApps: [RemoteStatus.App] {
+        let exposed = Set(NSWorkspace.shared.runningApplications.filter(isExposed).compactMap(\.bundleIdentifier))
+        return protectedApps.map {
+            RemoteStatus.App(id: $0.bundleIdentifier, name: $0.name, isExposed: exposed.contains($0.bundleIdentifier))
+        }
+    }
+
+    private func isExposed(_ app: NSRunningApplication) -> Bool {
+        guard let id = app.bundleIdentifier, isProtected(id) else { return false }
+        return isUnlocked(app) || !app.isHidden
+    }
+
+    /// Lock All from a paired iPhone.
+    private func lockAll(for phone: PairedPhone) -> RemoteReply.Result {
+        // Without a PIN there would be no way to unlock again.
+        guard PINStore.hasPIN() else { return .noPIN }
+        let result: RemoteReply.Result = isExposed ? .locked : .alreadyLocked
+        ActivityLog.record(.remoteLocked, subject: phone.id, name: phone.name, ["result": result.rawValue])
+        if isScreenLocked || !Self.isOnScreen {
+            // A prompt would come up behind the login screen. It appears
+            // when the user is back, as after any lock.
+            NotificationCenter.default.post(name: Self.userLeft, object: nil)
+            sessions.endAll()
+            lockWindow.userLeft()
+            hideLockedApps()
+        } else {
+            hideAndLockAll()
+        }
+        return result
+    }
+
+    /// Whether any protected app could be seen or opened without unlocking.
+    var isExposed: Bool {
+        !sessions.isEmpty || NSWorkspace.shared.runningApplications.contains(where: isExposed)
+    }
+
+    /// Asked directly: Latch may have started after the screen was locked.
+    private static var isOnScreen: Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+        return session["CGSSessionScreenIsLocked"] as? Bool != true
+            && session[kCGSessionOnConsoleKey as String] as? Bool != false
+    }
+
+    private func hideAndLockAll() {
+        NotificationCenter.default.post(name: Self.userLeft, object: nil)
+        // A code on screen must not unlock what was just locked.
+        lockWindow.userLeft()
         sessions.endAll()
         for app in NSWorkspace.shared.runningApplications {
             guard let id = app.bundleIdentifier, isProtected(id) else { continue }
@@ -200,6 +281,7 @@ final class Locker: ObservableObject {
         guard let app = pendingApp else { return }
         log(.unlocked, app, method.detail)
         sessions.unlock(app.processIdentifier)
+        NotificationCenter.default.post(name: Self.didUnlock, object: nil)
         concealed[app.processIdentifier] = nil
         isLocked = false
         pendingApp = nil

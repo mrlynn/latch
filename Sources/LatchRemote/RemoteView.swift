@@ -3,6 +3,7 @@ import SwiftUI
 struct RemoteView: View {
     @ObservedObject var model: RemoteModel
     @ObservedObject var alerts: AlertsModel
+    @ObservedObject var lock: RemoteLockModel
     @State private var isScanning = false
 
     var body: some View {
@@ -13,6 +14,9 @@ struct RemoteView: View {
                         Label(notice.text, systemImage: notice.isError ? "exclamationmark.triangle" : "checkmark.circle")
                             .foregroundStyle(notice.isError ? Color.red : Color.green)
                     }
+                }
+                ForEach(model.macs) { mac in
+                    LockSection(mac: mac, lock: lock)
                 }
                 Section {
                     Button { isScanning = true } label: {
@@ -58,6 +62,102 @@ struct RemoteView: View {
                     .interactiveDismissDisabled(model.isBusy)
                     .presentationDetents([.medium])
             }
+        }
+    }
+}
+
+private struct LockSection: View {
+    let mac: PairedMac
+    @ObservedObject var lock: RemoteLockModel
+
+    var body: some View {
+        let target = RemoteLockModel.Target(macID: mac.id)
+        let state = lock.states[target]
+        Section {
+            Button { lock.lock(target, mac) } label: {
+                HStack {
+                    Label("Lock All Apps", systemImage: "lock")
+                    Spacer()
+                    if state?.isWorking == true { ProgressView() }
+                }
+            }
+            .disabled(mac.lockKeyBlob == nil || state?.isWorking == true)
+            if let state { LockStateLabel(state: state) }
+            if mac.lockKeyBlob != nil {
+                NavigationLink {
+                    AppsView(mac: mac, lock: lock)
+                } label: {
+                    Label("Lock One App", systemImage: "square.grid.2x2")
+                }
+            }
+        } header: {
+            Text(mac.name)
+        } footer: {
+            if mac.lockKeyBlob == nil {
+                Text("To lock this Mac from here, update Latch on it, then add this iPhone again.")
+            }
+        }
+    }
+}
+
+struct LockStateLabel: View {
+    let state: RemoteLockModel.State
+
+    var body: some View {
+        Label(state.text, systemImage: state.icon)
+            .foregroundStyle(state.isError ? Color.red : state.isDone ? Color.green : Color.secondary)
+    }
+}
+
+/// The apps the Mac last said it protects.
+private struct AppsView: View {
+    let mac: PairedMac
+    @ObservedObject var lock: RemoteLockModel
+
+    var body: some View {
+        List {
+            if let status = lock.statuses[mac.id] {
+                Section {
+                    ForEach(status.apps) { app in row(app) }
+                    if status.apps.isEmpty { Text("No apps are locked by Latch.").foregroundStyle(.secondary) }
+                } footer: {
+                    Text("As of \(status.date.formatted(date: .abbreviated, time: .standard)). The Mac sends changes while it is awake and online.")
+                }
+            } else {
+                Text("No list from this Mac yet. It sends one when it is awake and online, if “Allow locking from iPhone” is on in its Latch Settings.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle(mac.name)
+        .refreshable { await lock.refresh(mac) }
+        .task {
+            while !Task.isCancelled {
+                await lock.refresh(mac)
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+    }
+
+    private func row(_ app: RemoteStatus.App) -> some View {
+        let target = RemoteLockModel.Target(macID: mac.id, appID: app.id)
+        let state = lock.states[target]
+        return VStack(alignment: .leading) {
+            HStack {
+                Image(systemName: app.isExposed ? "lock.open" : "lock")
+                    .foregroundStyle(app.isExposed ? Color.orange : Color.secondary)
+                    .accessibilityLabel(app.isExposed ? "Unlocked" : "Locked")
+                Text(app.name)
+                Spacer()
+                if state?.isWorking == true {
+                    ProgressView()
+                } else {
+                    // Offered for a locked one too: the list may be old.
+                    Button("Lock") { lock.lock(target, mac) }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel("Lock \(app.name)")
+                }
+            }
+            if let state { LockStateLabel(state: state).font(.caption) }
         }
     }
 }

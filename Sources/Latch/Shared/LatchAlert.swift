@@ -13,6 +13,16 @@ struct LatchAlert: Codable, Equatable, Identifiable {
     var appName: String
     var macName: String
     var date: Date
+    /// What the phone would lock. Missing unless locking from iPhone is on.
+    var macID: String?
+    /// A bundle identifier, or nil if the alert is not about an app.
+    var appID: String?
+
+    var withoutLocking: LatchAlert {
+        var copy = self
+        (copy.macID, copy.appID) = (nil, nil)
+        return copy
+    }
 
     /// The notification's text. Apple's push service carries it.
     var message: String {
@@ -29,6 +39,9 @@ enum AlertCloud {
     static let alertType = "Alert"
     /// Separate, so the alert does not wait for the camera. Not subscribed to.
     static let photoType = "AlertPhoto"
+    /// The buttons on an alert.
+    static let category = "LATCH_ALERT"
+    static let lockAppAction = "LOCK_APP", lockAllAction = "LOCK_ALL"
     /// Creates the record type before the phone subscribes to it.
     static let seedID = CKRecord.ID(recordName: "seed", zoneID: zoneID)
 
@@ -45,6 +58,9 @@ extension LatchAlert {
         record["macName"] = macName
         record["date"] = date
         record["message"] = message
+        // Left out, not empty: production iCloud refuses fields it does not know.
+        if let macID { record["macID"] = macID }
+        if let appID { record["appID"] = appID }
         return record
     }
 
@@ -55,6 +71,7 @@ extension LatchAlert {
               let appName = record["appName"] as? String,
               let macName = record["macName"] as? String,
               let date = record["date"] as? Date else { return nil }
-        self.init(id: id, kind: kind, appName: appName, macName: macName, date: date)
+        self.init(id: id, kind: kind, appName: appName, macName: macName, date: date,
+                  macID: record["macID"] as? String, appID: record["appID"] as? String)
     }
 }

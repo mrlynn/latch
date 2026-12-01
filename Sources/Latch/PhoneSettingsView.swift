@@ -5,6 +5,7 @@ struct PhoneSettingsView: View {
     @State private var phones = PhoneStore.phones()
     @State private var isPairing = false
     @State private var message = ""
+    @State private var allowsLocking = RemoteCommandReceiver.isEnabled
 
     var body: some View {
         GroupBox("iPhone") {
@@ -31,6 +32,16 @@ struct PhoneSettingsView: View {
                 if !message.isEmpty {
                     Text(message).foregroundColor(.red).font(.caption)
                 }
+                Toggle("Allow locking from iPhone", isOn: Binding(
+                    get: { allowsLocking },
+                    // Not inside SwiftUI's update: this asks for the PIN.
+                    set: { value in DispatchQueue.main.async { setAllowsLocking(value) } }
+                ))
+                .disabled(!RemoteCommandReceiver.isSupported)
+                Text(lockExplanation)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button("Add iPhone…", action: addPhone)
                     .disabled(!PhoneStore.isSupported)
             }
@@ -42,8 +53,33 @@ struct PhoneSettingsView: View {
                 isPairing = false
                 message = result ?? ""
                 phones = PhoneStore.phones()
+                RemoteCommandReceiver.shared.settingsChanged()
             }
         }
+    }
+
+    private var lockExplanation: String {
+        if !RemoteCommandReceiver.isSupported {
+            return "Locking from iPhone is not available in this build: it needs Latch to be signed for iCloud."
+        }
+        if allowsLocking, !phones.contains(where: { $0.lockKey != nil }) {
+            return "Add your iPhone again to lock from it. It was added before Latch could do this."
+        }
+        if allowsLocking, let problem = RemoteCommandReceiver.shared.problem {
+            return "iCloud could not be reached and will be retried: \(problem)"
+        }
+        return "Lock all your apps from Latch Remote, on any network. Goes through your own iCloud, so both devices need the same account. It cannot unlock."
+    }
+
+    private func setAllowsLocking(_ allowed: Bool) {
+        guard allowed != allowsLocking, !PINStore.hasPIN() || PINPrompt.confirm(
+            title: allowed ? "Allow locking from iPhone?" : "Stop locking from iPhone?",
+            info: "Enter your PIN.", button: allowed ? "Allow" : "Stop", context: "remote-lock"
+        ) else { return }
+        UserDefaults.standard.set(allowed, forKey: RemoteCommandReceiver.enabledKey)
+        ActivityLog.setting("Allow locking from iPhone", to: allowed)
+        allowsLocking = allowed
+        RemoteCommandReceiver.shared.settingsChanged()
     }
 
     private var explanation: String {
@@ -106,6 +142,11 @@ private struct PairingView: View {
             if code == nil { finish("Could not read the Keychain.") }
         }
         .onDisappear { pairing.cancel() }
+        // Settings closes; the code must stop working even if this view lingers.
+        .onReceive(NotificationCenter.default.publisher(for: Locker.userLeft)) { _ in
+            ActivityLog.record(.phonePairingEnded, ["result": "user left"])
+            finish(nil)
+        }
     }
 
     private func finish(_ message: String?) {
