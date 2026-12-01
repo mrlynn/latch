@@ -555,7 +555,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = YZ36Z8GSEN;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -564,14 +564,14 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Latch;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Latch takes a photo when someone fails to unlock an app, or opens one, as you choose. Photos stay on this Mac unless you turn on sending them in alerts.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Latch listens for your paired iPhone while an unlock code is on screen.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mlynn.latch;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
@@ -646,7 +646,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = YZ36Z8GSEN;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -655,14 +655,14 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Latch;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Latch takes a photo when someone fails to unlock an app, or opens one, as you choose. Photos stay on this Mac unless you turn on sending them in alerts.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Latch listens for your paired iPhone while an unlock code is on screen.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.mlynn.latch;
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;

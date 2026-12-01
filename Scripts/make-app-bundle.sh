@@ -22,11 +22,11 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
     <key>CFBundleIdentifier</key><string>com.mlynn.latch</string>
     <key>CFBundleName</key><string>Latch</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>0.1.1</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>LSUIElement</key><true/>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
-    <key>NSCameraUsageDescription</key><string>Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac.</string>
+    <key>NSCameraUsageDescription</key><string>Latch takes a photo when someone fails to unlock an app, or opens one, as you choose. Photos stay on this Mac unless you turn on sending them in alerts.</string>
     <key>NSLocalNetworkUsageDescription</key><string>Latch listens for your paired iPhone while an unlock code is on screen.</string>
     <key>NSBonjourServices</key><array><string>_latchunlock._tcp</string></array>
     <key>NSPrincipalClass</key><string>NSApplication</string>

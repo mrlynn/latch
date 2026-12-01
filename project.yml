@@ -27,8 +27,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mlynn.latch
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.1.1"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_LSUIElement: YES
@@ -37,7 +37,7 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_FILE: Latch-Info.plist
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Latch listens for your paired iPhone while an unlock code is on screen."
-        INFOPLIST_KEY_NSCameraUsageDescription: "Latch takes a photo after repeated failed unlock attempts. Photos stay on this Mac."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Latch takes a photo when someone fails to unlock an app, or opens one, as you choose. Photos stay on this Mac unless you turn on sending them in alerts."
         CODE_SIGN_ENTITLEMENTS: LatchCloud.entitlements
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
