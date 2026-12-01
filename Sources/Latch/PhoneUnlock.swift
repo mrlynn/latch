@@ -48,7 +48,8 @@ final class PhoneUnlock {
                 return nil
             }
             let phone = PairedPhone(
-                id: request.phoneID, name: String(request.name.prefix(60)), publicKey: request.publicKey
+                id: request.phoneID, name: String(request.name.prefix(60)), publicKey: request.publicKey,
+                lockKey: request.lockKey
             )
             guard PhoneStore.add(phone) else { return nil }
             ActivityLog.record(.phonePaired, subject: phone.id, name: phone.name)

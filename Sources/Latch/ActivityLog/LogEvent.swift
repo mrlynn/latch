@@ -3,9 +3,9 @@ import Foundation
 /// Everything the activity log records. Raw values are stored: never rename.
 enum LogKind: String, Codable, CaseIterable {
     // Access
-    case promptShown, unlocked, unlockCancelled, switchedAway, lockedAll, sessionsEnded
+    case promptShown, unlocked, unlockCancelled, switchedAway, lockedAll, sessionsEnded, remoteLocked
     // Failed attempts
-    case wrongPIN, lockedOut, touchIDRejected, phoneRejected
+    case wrongPIN, lockedOut, touchIDRejected, phoneRejected, remoteLockRejected
     // Photos
     case photoTaken, photoFailed
     // Devices
@@ -32,8 +32,9 @@ enum LogKind: String, Codable, CaseIterable {
 
     var category: Category {
         switch self {
-        case .promptShown, .unlocked, .unlockCancelled, .switchedAway, .lockedAll, .sessionsEnded: return .access
-        case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected: return .failures
+        case .promptShown, .unlocked, .unlockCancelled, .switchedAway, .lockedAll, .sessionsEnded,
+             .remoteLocked: return .access
+        case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected, .remoteLockRejected: return .failures
         case .photoTaken, .photoFailed: return .photos
         case .phonePairingStarted, .phonePaired, .phonePairingEnded, .phoneRemoved: return .devices
         case .alertSent, .alertFailed: return .alerts
@@ -45,9 +46,10 @@ enum LogKind: String, Codable, CaseIterable {
 
     var severity: Severity {
         switch self {
-        case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected, .endedUnexpectedly, .logCleared: return .warning
+        case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected, .remoteLockRejected, .endedUnexpectedly,
+             .logCleared: return .warning
         case .photoTaken, .photoFailed, .alertFailed, .phonePaired, .phoneRemoved, .pinSet, .pinChanged,
-             .settingChanged, .appProtected, .appUnprotected, .logExported, .logPruned: return .notice
+             .settingChanged, .appProtected, .appUnprotected, .logExported, .logPruned, .remoteLocked: return .notice
         default: return .info
         }
     }
@@ -60,6 +62,8 @@ enum LogKind: String, Codable, CaseIterable {
         case .switchedAway: return "Switched away without unlocking"
         case .lockedAll: return "Lock All Now"
         case .sessionsEnded: return "All apps locked"
+        case .remoteLocked: return "Locked from iPhone"
+        case .remoteLockRejected: return "iPhone lock command rejected"
         case .wrongPIN: return "Wrong PIN"
         case .lockedOut: return "Too many wrong PINs"
         case .touchIDRejected: return "Touch ID rejected"

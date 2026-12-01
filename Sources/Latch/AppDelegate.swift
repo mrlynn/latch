@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         requestAccessibilityIfNeeded()
         IntruderCamera.requestAccessIfNeeded()
         AlertSender.shared.start()
+        RemoteCommandReceiver.shared.start(locker: locker)
         RestartGuard.repairIfNeeded()
         // First run: there is no PIN yet, so open Settings to set one.
         if !PINStore.hasPIN() {
@@ -55,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "ask again": locker.relockPolicy.title,
             "photos": PhotoMode.load().title,
             "alerts": AlertMode.load().title,
+            "lock from iPhone": RemoteCommandReceiver.isEnabled ? "on" : "off",
             "iPhones": String(PhoneStore.phones().count)
         ])
     }

@@ -135,6 +135,31 @@ guest or office networks block devices from seeing each other. Being on the
 same network does not prove the phone is beside the Mac, so only approve a
 code you scanned yourself.
 
+## Locking from an iPhone
+
+Latch Remote can lock every protected app, on any network. Off by default. It
+goes through your own iCloud, like alerts, and needs the same builds and the
+same iCloud account on both devices (see Alerts below).
+
+1. If your iPhone was added before this existed, remove it in Latch Settings
+   and add it again.
+2. Turn on "Allow locking from iPhone" in Latch Settings and enter your PIN.
+3. In Latch Remote, tap Lock All Apps.
+
+How it works:
+
+- The command is signed by a key in the Secure Enclave that the Mac accepts for
+  locking only. It needs no Face ID, so anyone holding the unlocked iPhone can
+  lock your apps, but not unlock them.
+- Latch Remote shows "Locked" only after the Mac has signed a reply.
+- The Mac checks every 5 seconds while an app is unlocked or visible, and every
+  5 minutes when all are locked.
+- If the Mac is offline, the command waits, and locks when it is back, for up to
+  a day. A sleeping Mac is already locked.
+- It hides apps, like Lock All Now. It does not lock the Mac, and the PIN and
+  Touch ID still unlock at the Mac. Someone who turns off the network or gets
+  past Latch (see Honest limits) gets past this too.
+
 ## Alerts on your iPhone
 
 Latch can alert your iPhone when someone fails to unlock an app, or every time
@@ -198,9 +223,12 @@ Latch is a deterrent, not security.
 - Paired iPhones and the Mac's signing key: Keychain, service
   `com.mlynn.latch`, accounts `phones` and `mac-identity`.
 - Alerts waiting to be sent: `~/Library/Application Support/Latch`.
+- The newest lock command from each iPhone: Keychain, account `remote-history`.
 - No server of ours and no analytics. The network is used to answer a paired
   iPhone on the local network while a code is on screen and, only if you turn
-  on alerts, to save them to your iCloud.
+  on alerts or locking from iPhone, to use your iCloud. Lock commands and
+  replies are encrypted there, and deleted once answered and read. A reply the
+  iPhone never reads is deleted after a day, when Latch next starts.
 
 ## Sharing it
 
@@ -246,6 +274,7 @@ production; after changing it, deploy it again in CloudKit Console.
 - `Sources/Latch/IntruderCamera.swift` - the photo after failed attempts.
 - `Sources/Latch/PINPrompt.swift` - the PIN alert for quitting and adding a phone.
 - `Sources/Latch/Phone*.swift` - iPhone pairing, listener, storage, settings.
+- `Sources/Latch/RemoteCommandReceiver.swift` - lock commands from an iPhone.
 - `Sources/Latch/Shared` - the protocol, compiled into both apps.
 - `Sources/LatchRemote` - the iPhone app.
 - `Sources/Latch/PINStore.swift` - Keychain PIN storage.

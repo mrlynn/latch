@@ -5,6 +5,7 @@ import UserNotifications
 struct LatchRemoteApp: App {
     @StateObject private var model = RemoteModel()
     @StateObject private var alerts = AlertsModel()
+    @StateObject private var lock = RemoteLockModel()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -13,7 +14,7 @@ struct LatchRemoteApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RemoteView(model: model, alerts: alerts)
+            RemoteView(model: model, alerts: alerts, lock: lock)
                 // Scanned with the Camera app, or tapped. Any app can open
                 // this, so it only ever shows what would be unlocked.
                 .onOpenURL { model.opened($0) }

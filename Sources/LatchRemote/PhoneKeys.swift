@@ -11,6 +11,11 @@ struct PairedMac: Codable, Identifiable, Equatable {
     var phoneID: String
     /// Not the key itself: an encrypted blob only this Secure Enclave can use.
     var keyBlob: Data
+    /// A second key, which the Mac accepts for locking only. Missing for Macs
+    /// added before there was one.
+    var lockKeyBlob: Data?
+    /// The last number used for a command.
+    var lastSequence: Int64?
 }
 
 enum MacStore {
@@ -57,6 +62,28 @@ enum PhoneKey {
         ) else { throw error!.takeRetainedValue() as Error }
         let key = try SecureEnclave.P256.Signing.PrivateKey(accessControl: access)
         return (key.publicKey.x963Representation, key.dataRepresentation)
+        #endif
+    }
+
+    /// Needs no Face ID, only an unlocked iPhone: locking is always safe.
+    static func createLockKey() throws -> (publicKey: Data, blob: Data) {
+        #if targetEnvironment(simulator)
+        return try create()
+        #else
+        var error: Unmanaged<CFError>?
+        guard let access = SecAccessControlCreateWithFlags(
+            nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, .privateKeyUsage, &error
+        ) else { throw error!.takeRetainedValue() as Error }
+        let key = try SecureEnclave.P256.Signing.PrivateKey(accessControl: access)
+        return (key.publicKey.x963Representation, key.dataRepresentation)
+        #endif
+    }
+
+    static func signLock(_ data: Data, blob: Data) throws -> Data {
+        #if targetEnvironment(simulator)
+        return try P256.Signing.PrivateKey(rawRepresentation: blob).signature(for: data).rawRepresentation
+        #else
+        return try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: blob).signature(for: data).rawRepresentation
         #endif
     }
 

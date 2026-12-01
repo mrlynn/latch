@@ -17,6 +17,7 @@
 		3570BE586997568E6EBF81F4 /* LatchRemoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 889EFB714199B76B4BB48B61 /* LatchRemoteApp.swift */; };
 		361E1D4E8C96C45E49902989 /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B874A06788ED5E54B9DDC9C /* RemoteView.swift */; };
 		39E6D8F345BBA6BB160EFA31 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F75BDAFA07A464149A1B407D /* main.swift */; };
+		3B1C83DBF3E38E6D29ACF8FF /* RemoteLockModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F6BBA64A2FBDCC271E8AF5 /* RemoteLockModel.swift */; };
 		4A94B2951DF8C00055B0C3D3 /* PhoneSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 422C55F3221AE8B1F29CD4B3 /* PhoneSettingsView.swift */; };
 		4E4D42E219247FEB16CF2877 /* SecurityEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A416A149FD24EEC5D9939DF /* SecurityEvents.swift */; };
 		513C1A7010A8EE1DC96457D9 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D72505D68DD4C6EA49F5C3D /* SettingsWindowController.swift */; };
@@ -34,11 +35,14 @@
 		8CEA3FCF14D21F80FF7CC777 /* PINGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E685C4C7BE40E7A082241B /* PINGate.swift */; };
 		9087EB09536F26791E48969A /* PhoneConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B3752B8932DBC0E2C92D3F8 /* PhoneConnection.swift */; };
 		9224D6799BE17086ABED7DB5 /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DEF085F3F679C6F3BF782F3 /* LogView.swift */; };
+		924ED2F256704A7265A220ED /* RemoteCommandReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E323CCB565771CEC5C61453 /* RemoteCommandReceiver.swift */; };
 		9A810C194EF6ABE86D73B5E7 /* PhoneServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369561EB436B9303E9B42958 /* PhoneServer.swift */; };
 		A8006B28C2A779DCD129DE7C /* PhoneStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E3E1386EBE3549AE6E5DED5 /* PhoneStore.swift */; };
 		A888AB027E0C2198D7FCF980 /* PhoneProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EB8C303B374B668DA61099 /* PhoneProtocol.swift */; };
 		B0DD2DB1B04C3DD4954F68E7 /* PhoneConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B3752B8932DBC0E2C92D3F8 /* PhoneConnection.swift */; };
+		B65D79CEF272601F3E6A6210 /* RemoteCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CA83AA69E32C2B163BDCD6 /* RemoteCommand.swift */; };
 		B9BE82906E1C8E07D9845842 /* PhoneProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EB8C303B374B668DA61099 /* PhoneProtocol.swift */; };
+		D28C5485A3F89CAE4306A31B /* RemoteCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CA83AA69E32C2B163BDCD6 /* RemoteCommand.swift */; };
 		D2B6E442FD665F3597BC2BA5 /* RestartGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34CB688642F0CABA9277F8B3 /* RestartGuard.swift */; };
 		D8BF797AB5E849D6E1E30869 /* Latch.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3D1C34D4CE91EC5955802E09 /* Latch.xcassets */; };
 		DB427D28BF428554A742F249 /* PINPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFCCCE3DA589BF2925F25B1 /* PINPrompt.swift */; };
@@ -89,6 +93,7 @@
 		3D1C34D4CE91EC5955802E09 /* Latch.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Latch.xcassets; sourceTree = "<group>"; };
 		422C55F3221AE8B1F29CD4B3 /* PhoneSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSettingsView.swift; sourceTree = "<group>"; };
 		444EBC0C1FE4F210F02FBBCB /* ActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLog.swift; sourceTree = "<group>"; };
+		4E323CCB565771CEC5C61453 /* RemoteCommandReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteCommandReceiver.swift; sourceTree = "<group>"; };
 		55FC44372941D82063AD6A20 /* LatchRemote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LatchRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		56E0E82F611EBB03C37378CD /* make-app-bundle.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "make-app-bundle.sh"; sourceTree = "<group>"; };
 		6890F2A7E85161EE931D2CCB /* IntruderCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntruderCamera.swift; sourceTree = "<group>"; };
@@ -101,6 +106,7 @@
 		89DF6FA17FADE741ABDBD5CE /* DeveloperID.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = DeveloperID.plist; sourceTree = "<group>"; };
 		8B3752B8932DBC0E2C92D3F8 /* PhoneConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnection.swift; sourceTree = "<group>"; };
 		8D72505D68DD4C6EA49F5C3D /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
+		90F6BBA64A2FBDCC271E8AF5 /* RemoteLockModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteLockModel.swift; sourceTree = "<group>"; };
 		929C06CB20D83BBB18A40860 /* LatchRemote.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LatchRemote.entitlements; sourceTree = "<group>"; };
 		949CCFA8C99EC9A048D35B43 /* Locker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Locker.swift; sourceTree = "<group>"; };
 		9F85DA4EBAF72FAB3F0A2617 /* LogExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogExport.swift; sourceTree = "<group>"; };
@@ -115,6 +121,7 @@
 		C1DD0FEE625A630E8C0748B2 /* AdHoc.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = AdHoc.plist; sourceTree = "<group>"; };
 		C3B50D406EE22D731350A692 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		C75328597CDC7250D58D19B3 /* AlertsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertsModel.swift; sourceTree = "<group>"; };
+		C7CA83AA69E32C2B163BDCD6 /* RemoteCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteCommand.swift; sourceTree = "<group>"; };
 		C8EB8C303B374B668DA61099 /* PhoneProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneProtocol.swift; sourceTree = "<group>"; };
 		C9E685C4C7BE40E7A082241B /* PINGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PINGate.swift; sourceTree = "<group>"; };
 		D7BF7990FD35BDC8E3B5719C /* make-cloud-app.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "make-cloud-app.sh"; sourceTree = "<group>"; };
@@ -190,6 +197,7 @@
 				2F9FA83B68F9F56A7A4CA11D /* LatchAlert.swift */,
 				8B3752B8932DBC0E2C92D3F8 /* PhoneConnection.swift */,
 				C8EB8C303B374B668DA61099 /* PhoneProtocol.swift */,
+				C7CA83AA69E32C2B163BDCD6 /* RemoteCommand.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -237,6 +245,7 @@
 				C9E685C4C7BE40E7A082241B /* PINGate.swift */,
 				BDFCCCE3DA589BF2925F25B1 /* PINPrompt.swift */,
 				3BC9329955A40BFCE393E821 /* PINStore.swift */,
+				4E323CCB565771CEC5C61453 /* RemoteCommandReceiver.swift */,
 				34CB688642F0CABA9277F8B3 /* RestartGuard.swift */,
 				AB3F4D1C06185BA26E9FFE94 /* ScreenCover.swift */,
 				3A416A149FD24EEC5D9939DF /* SecurityEvents.swift */,
@@ -265,6 +274,7 @@
 				0C957A04EB11F2790D2A48FA /* AlertsView.swift */,
 				889EFB714199B76B4BB48B61 /* LatchRemoteApp.swift */,
 				7EF16DFB73463F76A2971FBE /* PhoneKeys.swift */,
+				90F6BBA64A2FBDCC271E8AF5 /* RemoteLockModel.swift */,
 				A743A13F2741F535DC05C78C /* RemoteModel.swift */,
 				1B874A06788ED5E54B9DDC9C /* RemoteView.swift */,
 				81936DE8B7BB400D0A55A47E /* ScannerSheet.swift */,
@@ -400,6 +410,8 @@
 				4A94B2951DF8C00055B0C3D3 /* PhoneSettingsView.swift in Sources */,
 				A8006B28C2A779DCD129DE7C /* PhoneStore.swift in Sources */,
 				08B149DF4263AF7A72A8197D /* PhoneUnlock.swift in Sources */,
+				D28C5485A3F89CAE4306A31B /* RemoteCommand.swift in Sources */,
+				924ED2F256704A7265A220ED /* RemoteCommandReceiver.swift in Sources */,
 				D2B6E442FD665F3597BC2BA5 /* RestartGuard.swift in Sources */,
 				67191EB3E4789DBD32260FDC /* ScreenCover.swift in Sources */,
 				4E4D42E219247FEB16CF2877 /* SecurityEvents.swift in Sources */,
@@ -422,6 +434,8 @@
 				B0DD2DB1B04C3DD4954F68E7 /* PhoneConnection.swift in Sources */,
 				5E9E4EBBB45BEAF6A470B47D /* PhoneKeys.swift in Sources */,
 				B9BE82906E1C8E07D9845842 /* PhoneProtocol.swift in Sources */,
+				B65D79CEF272601F3E6A6210 /* RemoteCommand.swift in Sources */,
+				3B1C83DBF3E38E6D29ACF8FF /* RemoteLockModel.swift in Sources */,
 				211799442B79A8249F510898 /* RemoteModel.swift in Sources */,
 				361E1D4E8C96C45E49902989 /* RemoteView.swift in Sources */,
 				7CE5970CACBFC2742F5A3E21 /* ScannerSheet.swift in Sources */,

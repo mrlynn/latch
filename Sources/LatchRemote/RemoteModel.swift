@@ -91,18 +91,47 @@ final class RemoteModel: ObservableObject {
         }
     }
 
-    private struct RemoteError: Error { var text: String }
+    private struct RemoteError: LocalizedError {
+        var text: String
+        var errorDescription: String? { text }
+    }
 
     // MARK: - Actions
+
+    /// A signed command, with its number saved as used first.
+    func lockCommand(for macID: String) throws -> RemoteCommand {
+        guard var saved = MacStore.load(), let index = saved.firstIndex(where: { $0.id == macID }) else {
+            throw RemoteError(text: "Could not read the Keychain.")
+        }
+        guard let blob = saved[index].lockKeyBlob else { throw RemoteError(text: "Add this Mac again to lock it.") }
+        let sequence = (saved[index].lastSequence ?? 0) + 1
+        saved[index].lastSequence = sequence
+        guard MacStore.save(saved) else { throw RemoteError(text: "Could not save to the Keychain.") }
+        macs = saved
+        var command = RemoteCommand(
+            id: UUID().uuidString, macID: macID, phoneID: saved[index].phoneID, sequence: sequence,
+            issued: Int64(Date().timeIntervalSince1970 * 1000), action: RemoteCommand.lockAll, appID: ""
+        )
+        do { command.signature = try PhoneKey.signLock(command.transcript, blob: blob) } catch {
+            throw RemoteError(text: "This iPhone's lock key no longer works. Remove the Mac and add it again.")
+        }
+        return command
+    }
 
     private func pair(_ offer: PairingOffer) async throws {
         _ = try await authenticate("Add \(offer.macName)")
         guard let saved = MacStore.load() else { throw RemoteError(text: "Could not read the Keychain.") }
         let key: (publicKey: Data, blob: Data)
-        do { key = try PhoneKey.create() } catch { throw RemoteError(text: "Set up Face ID and a passcode first.") }
+        let lockKey: (publicKey: Data, blob: Data)?
+        do {
+            key = try PhoneKey.create()
+            lockKey = offer.takesLockKey ? try PhoneKey.createLockKey() : nil
+        } catch { throw RemoteError(text: "Set up Face ID and a passcode first.") }
         let mac = PairedMac(id: offer.macID, name: offer.macName, macKey: offer.macKey,
-                            phoneID: UUID().uuidString, keyBlob: key.blob)
-        let request = offer.request(phoneID: mac.phoneID, name: UIDevice.current.name, publicKey: key.publicKey)
+                            phoneID: UUID().uuidString, keyBlob: key.blob, lockKeyBlob: lockKey?.blob)
+        let request = offer.request(
+            phoneID: mac.phoneID, name: UIDevice.current.name, publicKey: key.publicKey, lockKey: lockKey?.publicKey
+        )
         // Saved first: the Mac must never trust a key this phone has lost.
         let updated = saved.filter { $0.id != mac.id } + [mac]
         guard MacStore.save(updated) else { throw RemoteError(text: "Could not save to the Keychain.") }

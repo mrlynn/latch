@@ -3,6 +3,7 @@ import SwiftUI
 struct RemoteView: View {
     @ObservedObject var model: RemoteModel
     @ObservedObject var alerts: AlertsModel
+    @ObservedObject var lock: RemoteLockModel
     @State private var isScanning = false
 
     var body: some View {
@@ -13,6 +14,9 @@ struct RemoteView: View {
                         Label(notice.text, systemImage: notice.isError ? "exclamationmark.triangle" : "checkmark.circle")
                             .foregroundStyle(notice.isError ? Color.red : Color.green)
                     }
+                }
+                ForEach(model.macs) { mac in
+                    LockSection(mac: mac, lock: lock) { try model.lockCommand(for: mac.id) }
                 }
                 Section {
                     Button { isScanning = true } label: {
@@ -57,6 +61,36 @@ struct RemoteView: View {
                 ConfirmView(pending: pending, isBusy: model.isBusy, confirm: model.confirm, cancel: model.cancel)
                     .interactiveDismissDisabled(model.isBusy)
                     .presentationDetents([.medium])
+            }
+        }
+    }
+}
+
+private struct LockSection: View {
+    let mac: PairedMac
+    @ObservedObject var lock: RemoteLockModel
+    let makeCommand: () throws -> RemoteCommand
+
+    var body: some View {
+        let state = lock.states[mac.id]
+        Section {
+            Button { lock.lockAll(mac, makeCommand) } label: {
+                HStack {
+                    Label("Lock All Apps", systemImage: "lock")
+                    Spacer()
+                    if state?.isWorking == true { ProgressView() }
+                }
+            }
+            .disabled(mac.lockKeyBlob == nil || state?.isWorking == true)
+            if let state {
+                Label(state.text, systemImage: state.icon)
+                    .foregroundStyle(state.isError ? Color.red : state.isDone ? Color.green : Color.secondary)
+            }
+        } header: {
+            Text(mac.name)
+        } footer: {
+            if mac.lockKeyBlob == nil {
+                Text("To lock this Mac from here, update Latch on it, then add this iPhone again.")
             }
         }
     }

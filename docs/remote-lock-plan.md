@@ -1,7 +1,8 @@
 # Remote lock: plan
 
-Lock apps on the Mac from Latch Remote, from any network. Status: proposed,
-nothing built.
+Lock apps on the Mac from Latch Remote, from any network. Status: phases
+0 to 2 built. Lock All worked once between an iPhone and a Mac on 2026-12-01, with
+development builds.
 
 ## What it does
 
@@ -27,17 +28,31 @@ Not included:
 The phone saves a signed command. The Mac fetches, verifies and runs it, then
 saves a signed reply. Both devices need internet and the same iCloud account.
 
-**Polling is required.** Apple treats push as best effort, and developers report
-silent CloudKit pushes arriving late or not at all on macOS. Push is the fast
-path; polling sets the expected delay:
+**Polling only.** In testing, push registered but none arrived in 40 iPhone pings,
+so push is left out. The Mac checks:
 
-- every 15 seconds while any app is unlocked
+- every 5 seconds while any app is unlocked or visible
 - every 5 minutes otherwise, when nothing is exposed
-- at once on a push, wake, screen unlock, launch or network return
+- at once on wake, screen unlock, launch or network return
 
-Target, to be measured: under 5 seconds with push, under 20 without it, with the
-Mac awake and online. Hold a `ProcessInfo` activity while polling fast, so App
-Nap does not stretch it, and allow idle system sleep.
+Measured with a 15-second poll, development iCloud, Mac awake on AC power:
+
+| Run | Answered | Median | Worst |
+| --- | --- | --- | --- |
+| Mac to itself, App Nap protection on | 20 of 20 | 5.3 s | 13.5 s |
+| Mac to itself, protection off | 20 of 20 | 6.5 s | 14.9 s |
+| iPhone, first session (network not confirmed) | 20 of 20 | 8.0 s | 15.3 s |
+| iPhone on 5G, Mac unlocked | 10 of 10 | 5.8 s | 13.5 s |
+| iPhone on 5G, Mac screen locked | 10 of 10 | 8.6 s | 15.1 s |
+
+These are from iCloud accepting the ping to iCloud accepting the answer. On the
+phone, including sending and reading the reply, 19 of the 20 pings on 5G took
+20.0 seconds or less. The other took 51.9: the Mac answered in time but the
+phone saw the reply late. So requests time out after 5 seconds and retry, and
+no answer is never shown as a failure. The 5-second poll is not measured yet.
+
+A `ProcessInfo` activity is held while polling fast, so App Nap does not stretch
+it. It allows idle system sleep.
 
 ## Security
 
@@ -79,33 +94,34 @@ lock command arrives. `LogWindowController` already closes on leaving.
 
 Each phase ships alone.
 
-### 0. Protect Settings (small)
+### 0. Protect Settings (done)
 
 `AppDelegate.openSettings`: `PINPrompt.confirm` when `PINStore.hasPIN()`, with
 context `settings`, added to `SecurityEvents.name(for:)`. First run still opens
 without one. Done when every control listed above is out of reach without the PIN.
 
-### 1. Spike: command round trip (small, decides timing)
+### 1. Spike: command round trip (done)
 
-Add `com.apple.developer.aps-environment` to `LatchCloud.entitlements`. Apple
-lists both Push Notifications and CloudKit as available to Developer ID. On real
-devices, with development and Developer ID builds, measure push and poll delay
-over cellular. Also check:
+Results under Transport. Not covered: push delivery (registered, never arrived,
+cause unknown), battery, sleep, network loss and Developer ID.
 
-- whether the Mac receives its own alert subscription's pushes after registering
-- whether App Nap delays the poll
-- how CloudKit behaves while the screen is locked
+### 2. Lock All, end to end (built, first device test passed)
 
-Gate: if polling cannot stay under 20 seconds, revisit the transport.
+Reported working on devices: Lock All, and tapping it again. The Mac handled
+commands at three times on 2026-12-01: 07:30:29, 07:34:29 and 07:36:37.
+Tap-to-locked times were not recorded. Its log shows the 5-second poll running.
 
-### 2. Lock All, end to end (medium)
+Not tested: Settings open, screen locked, network loss, sleep and wake, two Macs,
+battery, Developer ID with production iCloud. Screen locked and network loss must
+pass before a release.
+
 
 - `Shared/RemoteCommand.swift`: command, reply, transcripts, verification. Pure
   and testable.
 - `Shared/PhoneProtocol.swift`: optional `lockKey` in `PairRequest` and
   `PairedPhone`. A request that has one uses a v2 transcript; without one the v1
   transcript is unchanged, so existing pairings still unlock.
-- `RemoteCommandReceiver.swift`: subscription, polling, change token, replay
+- `RemoteCommandReceiver.swift`: polling, change token, replay
   state, replies, deleting finished records.
 - `Locker.swift`: return a result from the lock operation. The current
   `lockAllNow` does not check `isScreenLocked`; a remote one must not raise the

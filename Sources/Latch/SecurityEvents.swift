@@ -26,6 +26,7 @@ enum SecurityEvents {
         case "quit-latch": return "Latch (quit)"
         case "latch-settings": return "Latch (change PIN)"
         case "open-settings": return "Latch (settings)"
+        case "remote-lock": return "Latch (lock from iPhone)"
         case "add-iphone": return "Latch (add iPhone)"
         case "activity-log": return "Latch (activity log)"
         default: return ProtectedApp(bundleIdentifier: context).name
