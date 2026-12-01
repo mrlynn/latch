@@ -22,8 +22,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
     <key>CFBundleIdentifier</key><string>com.mlynn.latch</string>
     <key>CFBundleName</key><string>Latch</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.2.0</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>0.2.1</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>LSUIElement</key><true/>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSCameraUsageDescription</key><string>Latch takes a photo when someone fails to unlock an app, or opens one, as you choose. Photos stay on this Mac unless you turn on sending them in alerts.</string>
