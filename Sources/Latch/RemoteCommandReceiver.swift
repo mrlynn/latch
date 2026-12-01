@@ -11,13 +11,12 @@ final class RemoteCommandReceiver: @unchecked Sendable {
     /// While an app could be seen, and otherwise.
     private static let fastInterval: TimeInterval = 5
     private static let slowInterval: TimeInterval = 300
-    private static let publishInterval: TimeInterval = 15
 
     static var isSupported: Bool { AlertSender.isSupported && PhoneStore.isSupported }
     static var isEnabled: Bool { isSupported && UserDefaults.standard.bool(forKey: enabledKey) }
 
-    /// Why the last attempt failed, for Settings.
-    private(set) var problem: String?
+    /// What is going wrong, for Settings.
+    private(set) var problems = RemoteProblems()
 
     private weak var locker: Locker?
     private let mailbox = RemoteCloudMailbox()
@@ -30,16 +29,17 @@ final class RemoteCommandReceiver: @unchecked Sendable {
             return try? JSONDecoder().decode(RemoteHistory.self, from: data)
         },
         writeHistory: { [historyItem] history in
-            if let data = try? JSONEncoder().encode(history) { _ = historyItem.write(data) }
+            (try? JSONEncoder().encode(history)).map(historyItem.write) ?? false
         },
         lock: { [weak self] command, phone in
             // So the phone's list catches up at once.
-            self?.lastPublish = .distantPast
+            self?.schedule.tryNow()
             return self?.locker?.lock(command, for: phone) ?? .unsupported
         },
         rejected: { command, reason in
             ActivityLog.record(.remoteLockRejected, subject: String(command.phoneID.prefix(60)), ["reason": reason])
-        }
+        },
+        historyUnsaved: { ActivityLog.record(.remoteHistoryFailed) }
     ))
     private let monitor = NWPathMonitor()
     private var isMonitoring = false
@@ -52,10 +52,10 @@ final class RemoteCommandReceiver: @unchecked Sendable {
     private var lastFetch = Date.distantPast
     private var waitUntil = Date.distantPast
 
-    /// The list last sent to the phone, and when it was last tried.
+    /// The list last sent to the phone, and when to send it next.
     private var published: [RemoteStatus.App]?
     private var isPublishing = false
-    private var lastPublish = Date.distantPast
+    private var schedule = PublishSchedule()
 
     private let historyItem = KeychainItem(account: "remote-history")
 
@@ -85,7 +85,10 @@ final class RemoteCommandReceiver: @unchecked Sendable {
             isMonitoring = true
             monitor.pathUpdateHandler = { [weak self] path in
                 guard path.status == .satisfied else { return }
-                DispatchQueue.main.async { self?.fetch() }
+                DispatchQueue.main.async {
+                    self?.schedule.tryNow()
+                    self?.fetch()
+                }
             }
             monitor.start(queue: DispatchQueue(label: "com.mlynn.latch.remote-network"))
         }
@@ -140,22 +143,23 @@ final class RemoteCommandReceiver: @unchecked Sendable {
         Task { @MainActor in
             do {
                 try await exchange.run()
-                problem = nil
+                problems.fetch = nil
             } catch {
+                problems.fetch = error.localizedDescription
                 handle(error)
             }
+            problems.historyUnsaved = exchange.isHistoryUnsaved
             isFetching = false
             publish()
             if fetchAgain {
                 fetchAgain = false
                 // Not at once after a failure; the next tick will.
-                if problem == nil { fetch() }
+                if problems.fetch == nil { fetch() }
             }
         }
     }
 
     private func handle(_ error: Error) {
-        problem = error.localizedDescription
         guard let error = error as? CKError else { return }
         if let seconds = error.retryAfterSeconds { waitUntil = Date().addingTimeInterval(seconds) }
         mailbox.recover(from: error)
@@ -164,19 +168,27 @@ final class RemoteCommandReceiver: @unchecked Sendable {
     // MARK: - The phone's list of apps
 
     private func publish() {
-        guard Self.isEnabled, !isPublishing, Date() >= waitUntil,
-              Date().timeIntervalSince(lastPublish) >= Self.publishInterval,
-              let apps = locker?.remoteApps, apps != published,
-              PhoneStore.phones().contains(where: { $0.lockKey != nil }), let identity = PhoneStore.identity(),
+        guard Self.isEnabled, !isPublishing, Date() >= waitUntil, schedule.isDue(Date()),
+              let apps = locker?.remoteApps else { return }
+        guard apps != published else {
+            // Changed back while it was failing: the phone's list is right.
+            problems.publish = nil
+            return
+        }
+        guard PhoneStore.phones().contains(where: { $0.lockKey != nil }), let identity = PhoneStore.identity(),
               let status = try? RemoteStatus(macID: identity.macID, apps: apps, date: Date(), key: identity.key),
               let record = try? RemoteCloud.record(status) else { return }
         isPublishing = true
-        lastPublish = Date()
+        schedule.started(Date())
         Task { @MainActor in
             do {
                 try await mailbox.modify(saving: [record], deleting: [])
                 published = apps
+                schedule.succeeded()
+                problems.publish = nil
             } catch {
+                schedule.failed(Date())
+                problems.publish = error.localizedDescription
                 handle(error)
             }
             isPublishing = false
@@ -187,6 +199,8 @@ final class RemoteCommandReceiver: @unchecked Sendable {
     private func withdraw() {
         guard timer != nil, Self.isSupported, let macID = PhoneStore.identity()?.macID else { return }
         published = nil
+        problems = RemoteProblems()
+        schedule = PublishSchedule()
         Task { @MainActor in try? await mailbox.modify(saving: [], deleting: [RemoteCloud.statusID(macID)]) }
     }
 }

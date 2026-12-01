@@ -65,8 +65,8 @@ struct PhoneSettingsView: View {
         if allowsLocking, !phones.contains(where: { $0.lockKey != nil }) {
             return "Add your iPhone again to lock from it. It was added before Latch could do this."
         }
-        if allowsLocking, let problem = RemoteCommandReceiver.shared.problem {
-            return "iCloud could not be reached and will be retried: \(problem)"
+        if allowsLocking, let problem = RemoteCommandReceiver.shared.problems.text {
+            return problem
         }
         return "Lock all your apps from Latch Remote, on any network. Goes through your own iCloud, so both devices need the same account. It cannot unlock."
     }

@@ -281,7 +281,7 @@ production; after changing it, deploy it again in CloudKit Console.
 - `Sources/Latch/IntruderCamera.swift` - the photo after failed attempts.
 - `Sources/Latch/PINPrompt.swift` - the PIN alert for quitting and adding a phone.
 - `Sources/Latch/Phone*.swift` - iPhone pairing, listener, storage, settings.
-- `Sources/Latch/RemoteCommandReceiver.swift`, `RemoteExchange.swift` - lock
+- `Sources/Latch/RemoteCommandReceiver.swift`, `RemoteExchange.swift`, `RemoteProblems.swift` - lock
   commands from an iPhone.
 - `Sources/Latch/Shared` - the protocol, compiled into both apps.
 - `Sources/LatchRemote` - the iPhone app.

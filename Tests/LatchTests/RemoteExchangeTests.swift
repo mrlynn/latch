@@ -63,6 +63,8 @@ final class RemoteExchangeTests: XCTestCase {
         let mailbox: FakeMailbox
         var isEnabled = true
         var canReadKeychain = true
+        var canWriteKeychain = true
+        var unsavedReports = 0
         var phones: [PairedPhone]
         var saved: RemoteHistory?
         var ran: [String] = []
@@ -83,12 +85,17 @@ final class RemoteExchangeTests: XCTestCase {
                 identity: { [unowned self] in canReadKeychain ? (id, key) : nil },
                 phones: { [unowned self] in phones },
                 readHistory: { [unowned self] in canReadKeychain ? saved : nil },
-                writeHistory: { [unowned self] in saved = $0 },
+                writeHistory: { [unowned self] in
+                    guard canWriteKeychain else { return false }
+                    saved = $0
+                    return true
+                },
                 lock: { [unowned self] command, _ in
                     ran.append(command.id)
                     return .locked
                 },
                 rejected: { [unowned self] command, _ in rejected.append(command.id) },
+                historyUnsaved: { [unowned self] in unsavedReports += 1 },
                 now: { [unowned self] in now }
             ))
         }
@@ -219,6 +226,35 @@ final class RemoteExchangeTests: XCTestCase {
         mac.canReadKeychain = true
         try await mac.exchange.run()
         XCTAssertEqual(mac.ran, ["mac-1"])
+    }
+
+    func testHistoryThatCannotBeSavedIsReportedOnceAndTriedAgain() async throws {
+        mac.canWriteKeychain = false
+        let old = try send(1)
+        try send(2)
+        try await mac.exchange.run()
+        XCTAssertEqual(mac.ran, ["mac-1", "mac-2"], "locks anyway")
+        XCTAssertEqual(cloud.reply(to: "mac-2")?.result, .locked)
+        XCTAssertTrue(mac.exchange.isHistoryUnsaved)
+        try await mac.exchange.run()
+        XCTAssertEqual(mac.unsavedReports, 1)
+
+        // Saved with no new command, even offline.
+        mac.canWriteKeychain = true
+        cloud.isOnline = false
+        await fails(mac)
+        XCTAssertFalse(mac.exchange.isHistoryUnsaved)
+        cloud.isOnline = true
+        mac.restart()
+        cloud.put(try RemoteCloud.record(old), created: start)
+        try await mac.exchange.run()
+        XCTAssertEqual(mac.ran, ["mac-1", "mac-2"])
+        XCTAssertEqual(mac.rejected, ["mac-1"])
+
+        mac.canWriteKeychain = false
+        try send(3)
+        try await mac.exchange.run()
+        XCTAssertEqual(mac.unsavedReports, 2, "failing again is news")
     }
 
     func testTurnedOffWhileTheRequestWasOut() async throws {
