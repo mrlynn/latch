@@ -15,6 +15,7 @@
 		211799442B79A8249F510898 /* RemoteModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A743A13F2741F535DC05C78C /* RemoteModel.swift */; };
 		26C89A49198DE593EA8BACB4 /* Locker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949CCFA8C99EC9A048D35B43 /* Locker.swift */; };
 		3570BE586997568E6EBF81F4 /* LatchRemoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 889EFB714199B76B4BB48B61 /* LatchRemoteApp.swift */; };
+		35ED6CCCFCB24B8CB2B3C43C /* LockIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7061EC9CC4265FE5DD2490B /* LockIntent.swift */; };
 		361E1D4E8C96C45E49902989 /* RemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B874A06788ED5E54B9DDC9C /* RemoteView.swift */; };
 		39E6D8F345BBA6BB160EFA31 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F75BDAFA07A464149A1B407D /* main.swift */; };
 		3B1C83DBF3E38E6D29ACF8FF /* RemoteLockModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F6BBA64A2FBDCC271E8AF5 /* RemoteLockModel.swift */; };
@@ -130,6 +131,7 @@
 		D927CF82B2E0DD0050ACF732 /* AlertSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertSender.swift; sourceTree = "<group>"; };
 		DB36CCC1439BF58A9253B468 /* UnlockSessions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlockSessions.swift; sourceTree = "<group>"; };
 		E8753AFE89AE8ECAA7B5CA16 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F7061EC9CC4265FE5DD2490B /* LockIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockIntent.swift; sourceTree = "<group>"; };
 		F75BDAFA07A464149A1B407D /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -276,6 +278,7 @@
 				C75328597CDC7250D58D19B3 /* AlertsModel.swift */,
 				0C957A04EB11F2790D2A48FA /* AlertsView.swift */,
 				889EFB714199B76B4BB48B61 /* LatchRemoteApp.swift */,
+				F7061EC9CC4265FE5DD2490B /* LockIntent.swift */,
 				7EF16DFB73463F76A2971FBE /* PhoneKeys.swift */,
 				90F6BBA64A2FBDCC271E8AF5 /* RemoteLockModel.swift */,
 				A743A13F2741F535DC05C78C /* RemoteModel.swift */,
@@ -435,6 +438,7 @@
 				7D0D357732A98EEB2FDDF666 /* AlertsView.swift in Sources */,
 				EB825438B77C1B3D45FFCFA7 /* LatchAlert.swift in Sources */,
 				3570BE586997568E6EBF81F4 /* LatchRemoteApp.swift in Sources */,
+				35ED6CCCFCB24B8CB2B3C43C /* LockIntent.swift in Sources */,
 				B0DD2DB1B04C3DD4954F68E7 /* PhoneConnection.swift in Sources */,
 				5E9E4EBBB45BEAF6A470B47D /* PhoneKeys.swift in Sources */,
 				B9BE82906E1C8E07D9845842 /* PhoneProtocol.swift in Sources */,

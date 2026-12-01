@@ -1,7 +1,7 @@
 # Remote lock: plan
 
 Lock apps on the Mac from Latch Remote, from any network. Status: phases
-0 to 3 built. Lock All worked between an iPhone and a Mac on 2026-12-01, with
+0 to 4 built, 4 partly tried on devices. Lock All worked between an iPhone and a Mac on 2026-12-01, with
 development builds.
 
 ## What it does
@@ -170,10 +170,30 @@ and the command locked it. The screen was also locked from 09:51:45 to 09:52:38,
 offline, so the app was open again before the command. Nothing was handled
 while the screen was locked, so a command arriving then is still not shown.
 
-### 4. Convenience (optional)
+### 4. Convenience (built, alert button confirmed on devices)
 
-Lock from an alert notification ("Excel was opened on ..."), a Home Screen or
-Control Center button, Siri. The alert action is the most useful.
+- Alerts have two buttons, Lock This App and Lock All Apps, which need the iPhone
+  unlocked. The same buttons are on each alert in the app. An alert about Latch itself
+  names no app, so Lock This App then locks all.
+- Siri and Shortcuts have "Lock All Apps on Mac". A shortcut with it can go on the Home
+  Screen, in Control Center or on the Action button. There is no widget of our own: that
+  needs an extension with its own signing and shared Keychain access.
+- A button waits 22 seconds for the Mac. With every app locked the Mac may take 5
+  minutes, so the answer is then "sent, not answered yet".
+- Alerts carry the Mac's ID and the app's bundle identifier only while locking from
+  iPhone is on. Apple's push service sees both, and the app's name as before.
+- Production iCloud refuses the new `macID` and `appID` fields until they are deployed.
+  Both apps then fall back to alerts without buttons. The fallback is not tested.
+
+Checked live in the development environment: the fields and the subscription are
+accepted. Checked in the Simulator: the app launches.
+
+On devices, 2026-12-01: alerts carried the IDs and the older subscription was replaced by
+one with buttons. The first try reached no Mac; its cause was not established. The button
+then also looked the alert up in iCloud if the push lacked its fields. After that, Lock
+This App was reported as "Locked at", and the Mac handled commands at 11:00:54 and
+11:01:08. Which control sent the second is not recorded. Not confirmed: Lock All from an
+alert, the history buttons, Shortcuts, Siri, and a button with the iPhone locked.
 
 ## Tests
 
@@ -191,8 +211,8 @@ Settings or a prompt open; two Macs; full-screen app; development and production
 ## Release
 
 1. Build and test in CloudKit's development environment.
-2. Deploy the new record types to production in CloudKit Console before any
-   Developer ID or Ad Hoc build.
+2. Deploy the new record types, and the new `Alert` fields, to production in CloudKit
+   Console before any Developer ID or Ad Hoc build.
 3. Ship Mac and phone together. Remote lock is hidden if either is older.
 4. Update README: iCloud setup, what is stored, the limits below.
 

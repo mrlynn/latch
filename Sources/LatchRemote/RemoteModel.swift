@@ -65,7 +65,9 @@ final class RemoteModel: ObservableObject {
     }
 
     func remove(_ mac: PairedMac) {
-        let rest = macs.filter { $0.id != mac.id }
+        // Read again: the others' command numbers must not go back.
+        guard let saved = MacStore.load() else { return show(error: "Could not read the Keychain.") }
+        let rest = saved.filter { $0.id != mac.id }
         if MacStore.save(rest) { macs = rest } else { show(error: "Could not change the Keychain.") }
     }
 
@@ -97,26 +99,6 @@ final class RemoteModel: ObservableObject {
     }
 
     // MARK: - Actions
-
-    /// A signed command, with its number saved as used first.
-    func lockCommand(for macID: String, appID: String = "") throws -> RemoteCommand {
-        guard var saved = MacStore.load(), let index = saved.firstIndex(where: { $0.id == macID }) else {
-            throw RemoteError(text: "Could not read the Keychain.")
-        }
-        guard let blob = saved[index].lockKeyBlob else { throw RemoteError(text: "Add this Mac again to lock it.") }
-        let sequence = (saved[index].lastSequence ?? 0) + 1
-        saved[index].lastSequence = sequence
-        guard MacStore.save(saved) else { throw RemoteError(text: "Could not save to the Keychain.") }
-        macs = saved
-        var command = RemoteCommand(
-            id: UUID().uuidString, macID: macID, phoneID: saved[index].phoneID, sequence: sequence,
-            issued: Int64(Date().timeIntervalSince1970 * 1000), action: appID.isEmpty ? RemoteCommand.lockAll : RemoteCommand.lockApp, appID: appID
-        )
-        do { command.signature = try PhoneKey.signLock(command.transcript, blob: blob) } catch {
-            throw RemoteError(text: "This iPhone's lock key no longer works. Remove the Mac and add it again.")
-        }
-        return command
-    }
 
     private func pair(_ offer: PairingOffer) async throws {
         _ = try await authenticate("Add \(offer.macName)")

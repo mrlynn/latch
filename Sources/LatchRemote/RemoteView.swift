@@ -16,7 +16,7 @@ struct RemoteView: View {
                     }
                 }
                 ForEach(model.macs) { mac in
-                    LockSection(mac: mac, lock: lock) { try model.lockCommand(for: mac.id, appID: $0) }
+                    LockSection(mac: mac, lock: lock)
                 }
                 Section {
                     Button { isScanning = true } label: {
@@ -69,13 +69,12 @@ struct RemoteView: View {
 private struct LockSection: View {
     let mac: PairedMac
     @ObservedObject var lock: RemoteLockModel
-    let makeCommand: (String) throws -> RemoteCommand
 
     var body: some View {
         let target = RemoteLockModel.Target(macID: mac.id)
         let state = lock.states[target]
         Section {
-            Button { lock.lock(target, mac) { try makeCommand("") } } label: {
+            Button { lock.lock(target, mac) } label: {
                 HStack {
                     Label("Lock All Apps", systemImage: "lock")
                     Spacer()
@@ -86,7 +85,7 @@ private struct LockSection: View {
             if let state { LockStateLabel(state: state) }
             if mac.lockKeyBlob != nil {
                 NavigationLink {
-                    AppsView(mac: mac, lock: lock, makeCommand: makeCommand)
+                    AppsView(mac: mac, lock: lock)
                 } label: {
                     Label("Lock One App", systemImage: "square.grid.2x2")
                 }
@@ -101,7 +100,7 @@ private struct LockSection: View {
     }
 }
 
-private struct LockStateLabel: View {
+struct LockStateLabel: View {
     let state: RemoteLockModel.State
 
     var body: some View {
@@ -114,7 +113,6 @@ private struct LockStateLabel: View {
 private struct AppsView: View {
     let mac: PairedMac
     @ObservedObject var lock: RemoteLockModel
-    let makeCommand: (String) throws -> RemoteCommand
 
     var body: some View {
         List {
@@ -154,7 +152,7 @@ private struct AppsView: View {
                     ProgressView()
                 } else {
                     // Offered for a locked one too: the list may be old.
-                    Button("Lock") { lock.lock(target, mac) { try makeCommand(app.id) } }
+                    Button("Lock") { lock.lock(target, mac) }
                         .buttonStyle(.bordered)
                         .accessibilityLabel("Lock \(app.name)")
                 }

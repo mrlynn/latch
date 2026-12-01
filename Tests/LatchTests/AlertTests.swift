@@ -12,6 +12,30 @@ final class AlertTests: XCTestCase {
         LatchAlert(id: id, kind: kind, appName: "Messages", macName: "Mac", date: Date(timeIntervalSince1970: 1000))
     }
 
+    func testLockingFieldsAreOptionalEverywhere() throws {
+        let plain = alert("a")
+        XCTAssertFalse(plain.record.allKeys().contains("macID"))
+        XCTAssertFalse(plain.record.allKeys().contains("appID"))
+        XCTAssertEqual(LatchAlert(record: plain.record), plain)
+        var full = plain
+        (full.macID, full.appID) = ("mac", "com.example")
+        XCTAssertEqual(LatchAlert(record: full.record), full)
+        XCTAssertEqual(full.withoutLocking, plain)
+        // Queued by a Latch from before there were any.
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(full)) as? [String: Any])
+        (json["macID"], json["appID"]) = (nil, nil)
+        let old = try JSONDecoder().decode(LatchAlert.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old, plain)
+    }
+
+    func testOnlyAppsHaveAnAppID() {
+        XCTAssertEqual(SecurityEvents.appID(for: "com.example.app"), "com.example.app")
+        for context in ["quit-latch", "latch-settings", "open-settings", "remote-lock", "add-iphone", "activity-log"] {
+            XCTAssertNil(SecurityEvents.appID(for: context))
+            XCTAssertTrue(SecurityEvents.name(for: context).hasPrefix("Latch ("))
+        }
+    }
+
     func testOffByDefault() {
         let suite = "AlertTests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

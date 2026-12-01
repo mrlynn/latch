@@ -156,6 +156,9 @@ How it works:
   date, so locking is offered for every app on it.
 - The Mac checks every 5 seconds while an app is unlocked or visible, and every
   5 minutes when all are locked.
+- Alerts have buttons to lock the app or all apps, and Siri and Shortcuts have
+  "Lock All Apps on Mac". Add a shortcut with it to the Home Screen, Control
+  Center or the Action button. All need the iPhone unlocked.
 - If the Mac is offline, the command waits, and locks when it is back, for up to
   a day. A sleeping Mac is already locked.
 - It hides apps, like Lock All Now, and closes Settings and the activity log. It does not lock the Mac, and the PIN and
@@ -182,7 +185,8 @@ Both devices need the same iCloud account. Details and limits:
 - Apple does not promise that a notification arrives at once, or at all.
 - The app's name, Mac's name, time and any photo go to your private iCloud
   database and stay until you delete them in Latch Remote. The text of the
-  notification passes through Apple's push service.
+  notification passes through Apple's push service. While locking from iPhone
+  is on, the app's and Mac's identifiers do too, for the alert's buttons.
 - "Every time" includes you.
 - Builds signed for development use iCloud's development environment, and
   distributed ones use production. Alerts do not cross between them.

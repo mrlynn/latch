@@ -48,6 +48,39 @@ enum MacStore {
     }
 }
 
+/// Makes commands for a Mac. Used from the app, alerts and Siri.
+@MainActor
+enum LockCommands {
+    struct Problem: LocalizedError {
+        var errorDescription: String?
+    }
+
+    /// Signed, with its number saved as used first. No app means every app.
+    static func make(for macID: String, appID: String) throws -> RemoteCommand {
+        guard var macs = MacStore.load() else {
+            throw Problem(errorDescription: "Could not read the Keychain.")
+        }
+        guard let index = macs.firstIndex(where: { $0.id == macID }) else {
+            throw Problem(errorDescription: "This iPhone is not paired with that Mac.")
+        }
+        guard let blob = macs[index].lockKeyBlob else {
+            throw Problem(errorDescription: "Add this Mac again to lock it.")
+        }
+        let sequence = (macs[index].lastSequence ?? 0) + 1
+        macs[index].lastSequence = sequence
+        guard MacStore.save(macs) else { throw Problem(errorDescription: "Could not save to the Keychain.") }
+        var command = RemoteCommand(
+            id: UUID().uuidString, macID: macID, phoneID: macs[index].phoneID, sequence: sequence,
+            issued: Int64(Date().timeIntervalSince1970 * 1000),
+            action: appID.isEmpty ? RemoteCommand.lockAll : RemoteCommand.lockApp, appID: appID
+        )
+        do { command.signature = try PhoneKey.signLock(command.transcript, blob: blob) } catch {
+            throw Problem(errorDescription: "This iPhone's lock key no longer works. Remove the Mac and add it again.")
+        }
+        return command
+    }
+}
+
 /// A signing key that stays in the Secure Enclave and needs Face ID (or Touch
 /// ID) for each use. Changing the enrolled faces makes it unusable.
 enum PhoneKey {

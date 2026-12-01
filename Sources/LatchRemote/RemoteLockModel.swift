@@ -4,6 +4,9 @@ import SwiftUI
 /// Sends lock commands to a Mac through iCloud and waits for its signed answer.
 @MainActor
 final class RemoteLockModel: ObservableObject {
+    /// One for the app, alerts and Siri, so commands stay in order.
+    static let shared = RemoteLockModel()
+
     enum State: Equatable {
         case sending, waiting, noAnswer
         case done(RemoteReply.Result, Date)
@@ -71,7 +74,22 @@ final class RemoteLockModel: ObservableObject {
     private lazy var container = CKContainer(identifier: AlertCloud.containerID)
     private var database: CKDatabase { container.privateCloudDatabase }
 
-    func lock(_ target: Target, _ mac: PairedMac, _ makeCommand: () throws -> RemoteCommand) {
+    /// For when there is only a little time, in the background. The command
+    /// is already on its way if this returns `.waiting`.
+    func lockAndWait(_ target: Target, limit: Duration) async -> State {
+        guard let mac = MacStore.load()?.first(where: { $0.id == target.macID }) else {
+            return .failed("This iPhone is not paired with that Mac.")
+        }
+        lock(target, mac)
+        let start = ContinuousClock.now
+        while states[target]?.isWorking == true, ContinuousClock.now - start < limit {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        // Gone if Lock All replaced it.
+        return states[target] ?? .waiting
+    }
+
+    func lock(_ target: Target, _ mac: PairedMac) {
         guard states[target]?.isWorking != true else { return }
         tasks[target]?.cancel()
         if target.appID.isEmpty {
@@ -84,7 +102,7 @@ final class RemoteLockModel: ObservableObject {
             sending[mac.id] = nil
         }
         do {
-            let command = try makeCommand()
+            let command = try LockCommands.make(for: mac.id, appID: target.appID)
             // The Mac refuses a command older than one it has run, so they
             // must arrive in order.
             let previous = sending[mac.id]

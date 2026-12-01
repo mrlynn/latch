@@ -75,12 +75,35 @@ private struct AlertDetail: View {
             }
             Text(alert.message).multilineTextAlignment(.center)
             Text(alert.date, format: .dateTime).foregroundStyle(.secondary)
+            if let macID = alert.macID, let mac = MacStore.load()?.first(where: { $0.id == macID }) {
+                if let appID = alert.appID {
+                    AlertLockButton(title: "Lock \(alert.appName)", target: .init(macID: macID, appID: appID), mac: mac)
+                }
+                AlertLockButton(title: "Lock All Apps", target: .init(macID: macID), mac: mac)
+            }
             Spacer()
         }
         .padding()
         .task {
             image = await model.photo(for: alert)
             isLoading = false
+        }
+    }
+}
+
+private struct AlertLockButton: View {
+    let title: String
+    let target: RemoteLockModel.Target
+    let mac: PairedMac
+    @ObservedObject private var lock = RemoteLockModel.shared
+
+    var body: some View {
+        let state = lock.states[target]
+        VStack {
+            Button { lock.lock(target, mac) } label: { Label(title, systemImage: "lock") }
+                .buttonStyle(.bordered)
+                .disabled(mac.lockKeyBlob == nil || state?.isWorking == true)
+            if let state { LockStateLabel(state: state).font(.caption) }
         }
     }
 }
