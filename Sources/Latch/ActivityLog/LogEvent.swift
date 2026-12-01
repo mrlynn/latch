@@ -9,7 +9,7 @@ enum LogKind: String, Codable, CaseIterable {
     // Photos
     case photoTaken, photoFailed
     // Devices
-    case phonePairingStarted, phonePaired, phonePairingEnded, phoneRemoved
+    case phonePairingStarted, phonePaired, phonePairingEnded, phoneRemoved, remoteHistoryFailed
     // Alerts
     case alertSent, alertFailed
     // Settings
@@ -36,7 +36,7 @@ enum LogKind: String, Codable, CaseIterable {
              .remoteLocked: return .access
         case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected, .remoteLockRejected: return .failures
         case .photoTaken, .photoFailed: return .photos
-        case .phonePairingStarted, .phonePaired, .phonePairingEnded, .phoneRemoved: return .devices
+        case .phonePairingStarted, .phonePaired, .phonePairingEnded, .phoneRemoved, .remoteHistoryFailed: return .devices
         case .alertSent, .alertFailed: return .alerts
         case .pinSet, .pinChanged, .settingChanged, .appProtected, .appUnprotected, .settingsOpened: return .settings
         case .started, .quit, .handedOver, .endedUnexpectedly: return .latch
@@ -46,7 +46,7 @@ enum LogKind: String, Codable, CaseIterable {
 
     var severity: Severity {
         switch self {
-        case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected, .remoteLockRejected, .endedUnexpectedly,
+        case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected, .remoteLockRejected, .endedUnexpectedly, .remoteHistoryFailed,
              .logCleared: return .warning
         case .photoTaken, .photoFailed, .alertFailed, .phonePaired, .phoneRemoved, .pinSet, .pinChanged,
              .settingChanged, .appProtected, .appUnprotected, .logExported, .logPruned, .remoteLocked: return .notice
@@ -74,6 +74,7 @@ enum LogKind: String, Codable, CaseIterable {
         case .phonePaired: return "iPhone added"
         case .phonePairingEnded: return "iPhone pairing ended"
         case .phoneRemoved: return "iPhone removed"
+        case .remoteHistoryFailed: return "iPhone lock history not saved"
         case .alertSent: return "Alert sent"
         case .alertFailed: return "Alert could not be sent"
         case .pinSet: return "PIN set"

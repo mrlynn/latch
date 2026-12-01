@@ -2,7 +2,7 @@
 
 Lock apps on the Mac from Latch Remote, from any network. Status: phases
 0 to 4 built, 4 partly tried on devices. Lock All worked between an iPhone and a Mac on 2026-12-01, with
-development builds.
+development builds and then with 0.2.0 on production iCloud.
 
 ## What it does
 
@@ -68,7 +68,10 @@ it. It allows idle system sleep.
    sending. Work through commands in sequence order, not arrival order.
 4. **Late commands still lock.** Cutting Wi-Fi should delay a lock, not cancel
    it, and a late lock costs one PIN entry. Expire after 24 hours by CloudKit's
-   server `creationDate`, so clock differences do not matter.
+   server `creationDate`, so clock differences do not matter. This is not replay
+   protection: a copied command saved again gets a new date. Only the sequence
+   in the Keychain stops that, so a failure to save it is logged and shown in
+   Settings, and saving is tried again at each check.
 5. **Signed replies.** The Mac signs `latch-remote-reply-v1` over the command
    ID, result and time. The phone checks it with the Mac key it already has.
 6. **Opt in.** "Allow locking from iPhone" is off by default. Turning it on or
@@ -121,8 +124,7 @@ Tested live: a command for another Mac was left alone by a running Latch for 5.5
 minutes while it polled.
 
 Not tested on devices: a command arriving while the screen is locked, sleep and wake,
-two real Macs (only one available), battery, cellular tap-to-locked times, Developer ID
-with production iCloud. Network loss passed (see phase 3), and Settings closing on a
+two real Macs (only one available), battery, cellular tap-to-locked times. Network loss passed (see phase 3), and Settings closing on a
 command was reported working. The owner chose on 2026-12-01 to go on without the first.
 
 - `Shared/RemoteCommand.swift`: command, reply, transcripts, verification. Pure
@@ -212,9 +214,25 @@ Settings or a prompt open; two Macs; full-screen app; development and production
 
 1. Build and test in CloudKit's development environment.
 2. Deploy the new record types, and the new `Alert` fields, to production in CloudKit
-   Console before any Developer ID or Ad Hoc build.
+   Console before any Developer ID or Ad Hoc build. Delete test types first: nothing can
+   be removed from production. Check production itself before publishing.
 3. Ship Mac and phone together. Remote lock is hidden if either is older.
 4. Update README: iCloud setup, what is stored, the limits below.
+
+### 0.2.0
+
+Published on 2026-12-01 before step 2 was done, so it could not lock until the schema was
+deployed, just before 14:07. Latch kept failing to send the list of apps, every 15 to 19
+seconds, and stopped after the deploy without a restart. Settings did not show it,
+because each successful fetch cleared the error. Errors are now kept apart, and the list
+is retried less often the longer it fails, up to every 5 minutes.
+
+Then Lock All worked in production, on one try: the phone saved the command at 14:15:17,
+the Mac ran it at 14:15:21, and the phone had the reply at 14:15:22, by iCloud's logs.
+Not tried in production: one app, alert buttons, history buttons, Siri and Shortcuts.
+
+Open: if the history exists but cannot be read, Latch still locks, and saving then
+replaces it with only what this run has seen.
 
 ## Limits to state plainly
 

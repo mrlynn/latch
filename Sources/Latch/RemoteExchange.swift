@@ -34,9 +34,12 @@ final class RemoteExchange: @unchecked Sendable {
         var identity: () -> (macID: String, key: P256.Signing.PrivateKey)?
         var phones: () -> [PairedPhone]
         var readHistory: () -> RemoteHistory?
-        var writeHistory: (RemoteHistory) -> Void
+        /// False if it could not be saved.
+        var writeHistory: (RemoteHistory) -> Bool
         var lock: (RemoteCommand, PairedPhone) -> RemoteReply.Result
         var rejected: (RemoteCommand, String) -> Void
+        /// Once each time saving starts to fail.
+        var historyUnsaved: () -> Void
         var now: () -> Date = { Date() }
     }
 
@@ -48,6 +51,8 @@ final class RemoteExchange: @unchecked Sendable {
     private let host: Host
     /// Also here, so a Keychain that cannot be used does not run things twice.
     private var history = RemoteHistory()
+    /// Tried again each time, as only a restart would lose it.
+    private(set) var isHistoryUnsaved = false
     /// Each saved along with deleting the command it answers.
     private var replies: [RemoteReply] = []
     /// Replies the phone never collected.
@@ -60,6 +65,8 @@ final class RemoteExchange: @unchecked Sendable {
 
     @MainActor
     func run() async throws {
+        // Before the network can fail.
+        if isHistoryUnsaved { saveHistory() }
         var more = true, isIncomplete = false
         while more {
             let page = try await mailbox.nextPage()
@@ -119,7 +126,13 @@ final class RemoteExchange: @unchecked Sendable {
             if let reply = try? RemoteReply(to: command, result, date: now, key: identity.key) { replies.append(reply) }
         }
         // Locking without this is safe; at worst an old command locks again.
-        host.writeHistory(history)
+        saveHistory()
+    }
+
+    private func saveHistory() {
+        let wasUnsaved = isHistoryUnsaved
+        isHistoryUnsaved = !host.writeHistory(history)
+        if isHistoryUnsaved, !wasUnsaved { host.historyUnsaved() }
     }
 
     private func reject(_ command: RemoteCommand, _ reason: String) -> RemoteReply.Result {
