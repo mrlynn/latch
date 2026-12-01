@@ -259,7 +259,10 @@ sh Scripts/make-adhoc-remote.sh   # makes Release/LatchRemote.ipa
 xcrun devicectl device install app --device <device> Release/LatchRemote.ipa
 ```
 
-Then turn alerts off and on again in Latch Remote. The schema is already in
+For TestFlight and the App Store, `sh Scripts/make-testflight-remote.sh` builds it,
+and `--upload` sends it to App Store Connect. See [docs/testflight.md](docs/testflight.md).
+
+After changing builds, turn alerts off and on again in Latch Remote. The schema is already in
 production; after changing it, deploy it again in CloudKit Console.
 
 ## Files
