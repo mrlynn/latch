@@ -190,8 +190,49 @@ final class Locker: ObservableObject {
         hideAndLockAll()
     }
 
+    /// A command from a paired iPhone.
+    func lock(_ command: RemoteCommand, for phone: PairedPhone) -> RemoteReply.Result {
+        command.action == RemoteCommand.lockApp ? lockApp(command.appID, for: phone) : lockAll(for: phone)
+    }
+
+    private func lockApp(_ id: String, for phone: PairedPhone) -> RemoteReply.Result {
+        guard PINStore.hasPIN() else { return .noPIN }
+        guard isProtected(id) else { return .notProtected }
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier == id }
+        let result: RemoteReply.Result = apps.contains(where: isExposed) ? .locked : .alreadyLocked
+        ActivityLog.record(.remoteLocked, subject: phone.id, name: phone.name, [
+            "app": ProtectedApp(bundleIdentifier: id).name, "result": result.rawValue
+        ])
+        NotificationCenter.default.post(name: Self.userLeft, object: nil)
+        // A code on screen must not unlock what was just locked.
+        if pendingApp?.bundleIdentifier == id { lockWindow.userLeft() }
+        apps.forEach { sessions.end($0.processIdentifier) }
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        for app in apps {
+            if app.processIdentifier == front, !isScreenLocked, Self.isOnScreen {
+                lock(app)
+            } else {
+                conceal(app)
+            }
+        }
+        return result
+    }
+
+    /// What Latch Remote shows.
+    var remoteApps: [RemoteStatus.App] {
+        let exposed = Set(NSWorkspace.shared.runningApplications.filter(isExposed).compactMap(\.bundleIdentifier))
+        return protectedApps.map {
+            RemoteStatus.App(id: $0.bundleIdentifier, name: $0.name, isExposed: exposed.contains($0.bundleIdentifier))
+        }
+    }
+
+    private func isExposed(_ app: NSRunningApplication) -> Bool {
+        guard let id = app.bundleIdentifier, isProtected(id) else { return false }
+        return isUnlocked(app) || !app.isHidden
+    }
+
     /// Lock All from a paired iPhone.
-    func lockAll(for phone: PairedPhone) -> RemoteReply.Result {
+    private func lockAll(for phone: PairedPhone) -> RemoteReply.Result {
         // Without a PIN there would be no way to unlock again.
         guard PINStore.hasPIN() else { return .noPIN }
         let result: RemoteReply.Result = isExposed ? .locked : .alreadyLocked
@@ -211,10 +252,7 @@ final class Locker: ObservableObject {
 
     /// Whether any protected app could be seen or opened without unlocking.
     var isExposed: Bool {
-        !sessions.isEmpty || NSWorkspace.shared.runningApplications.contains { app in
-            guard !app.isHidden, let id = app.bundleIdentifier else { return false }
-            return isProtected(id)
-        }
+        !sessions.isEmpty || NSWorkspace.shared.runningApplications.contains(where: isExposed)
     }
 
     /// Asked directly: Latch may have started after the screen was locked.

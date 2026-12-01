@@ -99,7 +99,7 @@ final class RemoteModel: ObservableObject {
     // MARK: - Actions
 
     /// A signed command, with its number saved as used first.
-    func lockCommand(for macID: String) throws -> RemoteCommand {
+    func lockCommand(for macID: String, appID: String = "") throws -> RemoteCommand {
         guard var saved = MacStore.load(), let index = saved.firstIndex(where: { $0.id == macID }) else {
             throw RemoteError(text: "Could not read the Keychain.")
         }
@@ -110,7 +110,7 @@ final class RemoteModel: ObservableObject {
         macs = saved
         var command = RemoteCommand(
             id: UUID().uuidString, macID: macID, phoneID: saved[index].phoneID, sequence: sequence,
-            issued: Int64(Date().timeIntervalSince1970 * 1000), action: RemoteCommand.lockAll, appID: ""
+            issued: Int64(Date().timeIntervalSince1970 * 1000), action: appID.isEmpty ? RemoteCommand.lockAll : RemoteCommand.lockApp, appID: appID
         )
         do { command.signature = try PhoneKey.signLock(command.transcript, blob: blob) } catch {
             throw RemoteError(text: "This iPhone's lock key no longer works. Remove the Mac and add it again.")

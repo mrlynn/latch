@@ -19,7 +19,7 @@ private func isValid(_ signature: Data, _ data: Data, key: Data) -> Bool {
 }
 
 struct RemoteCommand: Codable, Equatable {
-    static let lockAll = "lockAll"
+    static let lockAll = "lockAll", lockApp = "lockApp"
 
     var id: String
     var macID: String
@@ -32,6 +32,9 @@ struct RemoteCommand: Codable, Equatable {
     var action: String
     /// Empty for every app.
     var appID: String
+    var isKnown: Bool {
+        action == Self.lockAll && appID.isEmpty || action == Self.lockApp && !appID.isEmpty
+    }
     var signature = Data()
 
     var transcript: Data {
@@ -51,7 +54,7 @@ struct RemoteCommand: Codable, Equatable {
 
 struct RemoteReply: Codable, Equatable {
     enum Result: String, Codable {
-        case locked, alreadyLocked, noPIN, expired, unsupported, rejected
+        case locked, alreadyLocked, noPIN, notProtected, expired, unsupported, rejected
     }
 
     var commandID: String
@@ -77,6 +80,40 @@ struct RemoteReply: Codable, Equatable {
         phoneTranscript("latch-remote-reply-v1", [
             macID.bytes, phoneID.bytes, commandID.bytes, result.rawValue.bytes, bytes(issued)
         ])
+    }
+}
+
+/// The Mac's protected apps, as they were at `issued`, for the phone to show.
+struct RemoteStatus: Codable, Equatable {
+    struct App: Codable, Equatable, Identifiable {
+        /// A bundle identifier.
+        var id: String
+        var name: String
+        /// Could be seen or opened without unlocking.
+        var isExposed: Bool
+    }
+
+    var macID: String
+    var issued: Int64
+    var apps: [App]
+    var signature = Data()
+
+    init(macID: String, apps: [App], date: Date, key: P256.Signing.PrivateKey) throws {
+        (self.macID, self.apps) = (macID, apps)
+        issued = Int64(date.timeIntervalSince1970 * 1000)
+        signature = try key.signature(for: transcript).rawRepresentation
+    }
+
+    var date: Date { Date(timeIntervalSince1970: Double(issued) / 1000) }
+
+    func isFrom(macID: String, macKey: Data) -> Bool {
+        self.macID == macID && isValid(signature, transcript, key: macKey)
+    }
+
+    private var transcript: Data {
+        phoneTranscript("latch-remote-status-v1", [macID.bytes, bytes(issued)] + apps.flatMap {
+            [$0.id.bytes, $0.name.bytes, ($0.isExposed ? "1" : "0").bytes]
+        })
     }
 }
 
@@ -114,7 +151,7 @@ struct RemoteHistory: Codable, Equatable {
         }
         last[phone.id] = Entry(sequence: command.sequence, commandID: command.id)
         guard now.timeIntervalSince(created) < Self.lifetime else { return .expired }
-        guard command.action == RemoteCommand.lockAll else { return .unsupported }
+        guard command.isKnown else { return .unsupported }
         return .run(phone)
     }
 
@@ -128,10 +165,13 @@ struct RemoteHistory: Codable, Equatable {
 
 enum RemoteCloud {
     static let zoneID = CKRecordZone.ID(zoneName: "Remote", ownerName: CKCurrentUserDefaultName)
-    static let commandType = "RemoteCommand", replyType = "RemoteReply"
+    static let commandType = "RemoteCommand", replyType = "RemoteReply", statusType = "RemoteStatus"
 
     static func commandID(_ id: String) -> CKRecord.ID { CKRecord.ID(recordName: "command-\(id)", zoneID: zoneID) }
     static func replyID(_ id: String) -> CKRecord.ID { CKRecord.ID(recordName: "reply-\(id)", zoneID: zoneID) }
+
+    /// One for each Mac, replaced each time.
+    static func statusID(_ macID: String) -> CKRecord.ID { CKRecord.ID(recordName: "status-\(macID)", zoneID: zoneID) }
 
     static func record(_ command: RemoteCommand) throws -> CKRecord {
         try record(command, commandType, commandID(command.id))
@@ -139,6 +179,10 @@ enum RemoteCloud {
     static func record(_ reply: RemoteReply) throws -> CKRecord {
         try record(reply, replyType, replyID(reply.commandID))
     }
+    static func record(_ status: RemoteStatus) throws -> CKRecord {
+        try record(status, statusType, statusID(status.macID))
+    }
+    static func status(_ record: CKRecord) -> RemoteStatus? { decode(record, statusType) }
     static func command(_ record: CKRecord) -> RemoteCommand? { decode(record, commandType) }
     static func reply(_ record: CKRecord) -> RemoteReply? { decode(record, replyType) }
 

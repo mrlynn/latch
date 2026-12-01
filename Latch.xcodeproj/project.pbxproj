@@ -39,6 +39,7 @@
 		9A810C194EF6ABE86D73B5E7 /* PhoneServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369561EB436B9303E9B42958 /* PhoneServer.swift */; };
 		A8006B28C2A779DCD129DE7C /* PhoneStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E3E1386EBE3549AE6E5DED5 /* PhoneStore.swift */; };
 		A888AB027E0C2198D7FCF980 /* PhoneProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EB8C303B374B668DA61099 /* PhoneProtocol.swift */; };
+		AD0D4E387CC5A201CF96149D /* RemoteExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DFB4FCA83FF2C4375A82B84 /* RemoteExchange.swift */; };
 		B0DD2DB1B04C3DD4954F68E7 /* PhoneConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B3752B8932DBC0E2C92D3F8 /* PhoneConnection.swift */; };
 		B65D79CEF272601F3E6A6210 /* RemoteCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7CA83AA69E32C2B163BDCD6 /* RemoteCommand.swift */; };
 		B9BE82906E1C8E07D9845842 /* PhoneProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EB8C303B374B668DA61099 /* PhoneProtocol.swift */; };
@@ -91,6 +92,7 @@
 		3C5AB89D5976E44979E8A8F0 /* AlertQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertQueue.swift; sourceTree = "<group>"; };
 		3CA3AE786DC3EA09E1AE7B5F /* LockWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockWindowController.swift; sourceTree = "<group>"; };
 		3D1C34D4CE91EC5955802E09 /* Latch.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Latch.xcassets; sourceTree = "<group>"; };
+		3DFB4FCA83FF2C4375A82B84 /* RemoteExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteExchange.swift; sourceTree = "<group>"; };
 		422C55F3221AE8B1F29CD4B3 /* PhoneSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSettingsView.swift; sourceTree = "<group>"; };
 		444EBC0C1FE4F210F02FBBCB /* ActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLog.swift; sourceTree = "<group>"; };
 		4E323CCB565771CEC5C61453 /* RemoteCommandReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteCommandReceiver.swift; sourceTree = "<group>"; };
@@ -246,6 +248,7 @@
 				BDFCCCE3DA589BF2925F25B1 /* PINPrompt.swift */,
 				3BC9329955A40BFCE393E821 /* PINStore.swift */,
 				4E323CCB565771CEC5C61453 /* RemoteCommandReceiver.swift */,
+				3DFB4FCA83FF2C4375A82B84 /* RemoteExchange.swift */,
 				34CB688642F0CABA9277F8B3 /* RestartGuard.swift */,
 				AB3F4D1C06185BA26E9FFE94 /* ScreenCover.swift */,
 				3A416A149FD24EEC5D9939DF /* SecurityEvents.swift */,
@@ -412,6 +415,7 @@
 				08B149DF4263AF7A72A8197D /* PhoneUnlock.swift in Sources */,
 				D28C5485A3F89CAE4306A31B /* RemoteCommand.swift in Sources */,
 				924ED2F256704A7265A220ED /* RemoteCommandReceiver.swift in Sources */,
+				AD0D4E387CC5A201CF96149D /* RemoteExchange.swift in Sources */,
 				D2B6E442FD665F3597BC2BA5 /* RestartGuard.swift in Sources */,
 				67191EB3E4789DBD32260FDC /* ScreenCover.swift in Sources */,
 				4E4D42E219247FEB16CF2877 /* SecurityEvents.swift in Sources */,

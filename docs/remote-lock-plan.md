@@ -1,7 +1,7 @@
 # Remote lock: plan
 
 Lock apps on the Mac from Latch Remote, from any network. Status: phases
-0 to 2 built. Lock All worked once between an iPhone and a Mac on 2026-12-01, with
+0 to 3 built. Lock All worked between an iPhone and a Mac on 2026-12-01, with
 development builds.
 
 ## What it does
@@ -111,10 +111,19 @@ Reported working on devices: Lock All, and tapping it again. The Mac handled
 commands at three times on 2026-12-01: 07:30:29, 07:34:29 and 07:36:37.
 Tap-to-locked times were not recorded. Its log shows the 5-second poll running.
 
-Not tested: Settings open, screen locked, network loss, sleep and wake, two Macs,
-battery, Developer ID with production iCloud. Screen locked and network loss must
-pass before a release.
+Tested with a fake iCloud that fails on demand (`RemoteExchangeTests`): Mac offline
+then back, network lost between locking and answering, restart, Keychain not
+readable, records that fail to download, turned off mid-request, and two Macs. Four
+of the checks were broken on purpose to see a test fail. Writing these found two ways a
+command could be lost until Latch restarted, now fixed.
 
+Tested live: a command for another Mac was left alone by a running Latch for 5.5
+minutes while it polled.
+
+Not tested on devices: a command arriving while the screen is locked, sleep and wake,
+two real Macs (only one available), battery, cellular tap-to-locked times, Developer ID
+with production iCloud. Network loss passed (see phase 3), and Settings closing on a
+command was reported working. The owner chose on 2026-12-01 to go on without the first.
 
 - `Shared/RemoteCommand.swift`: command, reply, transcripts, verification. Pure
   and testable.
@@ -138,12 +147,28 @@ pass before a release.
 Sent states on the phone: Sending, Waiting for Mac, Locked, Already locked,
 Rejected, No answer yet ("It will lock when the Mac is back online").
 
-### 3. Lock one app (medium)
+### 3. Lock one app (built, reported working on devices)
 
-The Mac publishes a signed list of protected apps and their lock state when it
-changes, debounced. The phone shows it "as of" a time, since it may be stale. Add
-`Locker.lock(bundleIdentifier:)`, ending sessions for every process of that app.
-An app outside the protected list is rejected.
+The Mac saves a signed list of protected apps and whether each is exposed, when it
+changes, at most every 15 seconds. The phone shows it "as of" a time, keeps the
+newest, and checks it against the Mac's key. Turning remote lock off deletes it.
+
+A `lockApp` command ends the sessions of every process of that app. An app outside
+the protected list is answered "not protected". The phone sends commands to a Mac in
+order, because an older one arriving late is refused. Lock All does not wait: it
+replaces the single-app commands before it.
+
+Reported working on devices on 2026-12-01, development builds. The Mac handled commands
+at 09:24:42, 09:25:27, 09:25:31 and 09:27:46. Its recorder cannot tell a single-app
+command from Lock All. It saw no network change, and no command during its one longer
+screen lock (09:26:44 to 09:27:01), so those two were run again later.
+
+Second run, reported working. The Mac was offline from 09:49:28 and a command was handled
+at 09:52:49, as it reconnected: cutting the network delayed the lock and did not cancel
+it. The activity log shows the result "locked", as read by the user, so an app was exposed
+and the command locked it. The screen was also locked from 09:51:45 to 09:52:38, while
+offline, so the app was open again before the command. Nothing was handled
+while the screen was locked, so a command arriving then is still not shown.
 
 ### 4. Convenience (optional)
 
