@@ -24,13 +24,14 @@ struct MacQuery: EntityQuery {
 /// the Home Screen or in Control Center.
 struct LockAllIntent: AppIntent {
     static let title: LocalizedStringResource = "Lock All Apps on Mac"
-    static let description = IntentDescription("Locks every app protected by Latch on your Mac.")
+    // App Store Connect refuses a description with "Mac" in it.
+    static let description = IntentDescription("Locks every app protected by Latch.")
     /// The keys can only be used while the iPhone is unlocked.
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     /// iOS gives about 30 seconds.
     private static let answerLimit: Duration = .seconds(22)
 
-    @Parameter(title: "Mac", description: "Needed only if this iPhone is paired with several.")
+    @Parameter(title: "Mac", description: "Needed only if several are paired.")
     var mac: MacEntity?
 
     struct Problem: Error, CustomLocalizedStringResourceConvertible {
