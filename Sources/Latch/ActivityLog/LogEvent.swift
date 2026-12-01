@@ -13,7 +13,7 @@ enum LogKind: String, Codable, CaseIterable {
     // Alerts
     case alertSent, alertFailed
     // Settings
-    case pinSet, pinChanged, settingChanged, appProtected, appUnprotected
+    case pinSet, pinChanged, settingChanged, appProtected, appUnprotected, settingsOpened
     // Latch itself
     case started, quit, handedOver, endedUnexpectedly
     // The log
@@ -37,7 +37,7 @@ enum LogKind: String, Codable, CaseIterable {
         case .photoTaken, .photoFailed: return .photos
         case .phonePairingStarted, .phonePaired, .phonePairingEnded, .phoneRemoved: return .devices
         case .alertSent, .alertFailed: return .alerts
-        case .pinSet, .pinChanged, .settingChanged, .appProtected, .appUnprotected: return .settings
+        case .pinSet, .pinChanged, .settingChanged, .appProtected, .appUnprotected, .settingsOpened: return .settings
         case .started, .quit, .handedOver, .endedUnexpectedly: return .latch
         case .logOpened, .logExported, .logCleared, .logPruned: return .log
         }
@@ -77,6 +77,7 @@ enum LogKind: String, Codable, CaseIterable {
         case .settingChanged: return "Setting changed"
         case .appProtected: return "App added to locked apps"
         case .appUnprotected: return "App removed from locked apps"
+        case .settingsOpened: return "Settings opened"
         case .started: return "Latch started"
         case .quit: return "Latch quit"
         case .handedOver: return "Latch replaced by a new copy"

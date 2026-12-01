@@ -42,6 +42,8 @@ Changing it locks everything again.
   If you replace Latch with a copy signed differently, quit it first, then open
   the new one: it takes about 20 seconds to set this up again, then restarts and
   locks your apps.
+- Settings and the activity log need the PIN each time they are opened, and
+  close when you leave the Mac or choose Lock All Now.
 - Launch at login via SMAppService.
 
 ## Build and run
@@ -78,7 +80,7 @@ Drag `Latch.app` to `/Applications` to keep it. For daily use, turn on
 ## Activity log
 
 Choose Activity Log in the menu, or in Settings. It needs the PIN each time,
-and closes when you leave the Mac. It records:
+and closes when you leave the Mac or choose Lock All Now. It records:
 
 - Unlock requests, unlocks and how (PIN, Touch ID, or which iPhone),
   cancellations, and when and why everything locked again.
@@ -89,7 +91,7 @@ and closes when you leave the Mac. It records:
   changed, and apps added or removed.
 - Latch starting (with its settings at the time), quitting, or ending without
   quitting, such as being killed.
-- The log being opened, exported, cleared or trimmed.
+- Settings opened, and the log being opened, exported, cleared or trimmed.
 
 Filter by category, period, warnings or text, and export what is shown as CSV
 or JSON. Entries are kept for 1 year unless you change it. Photos are separate
@@ -249,5 +251,6 @@ production; after changing it, deploy it again in CloudKit Console.
 - `Sources/Latch/PINStore.swift` - Keychain PIN storage.
 - `Sources/Latch/StatusBarController.swift` - menu bar icon and menu.
 - `Sources/Latch/SettingsView.swift` - SwiftUI settings.
+- `Sources/Latch/SettingsWindowController.swift` - asks for the PIN before Settings.
 - `Tests/LatchTests` - unit tests, run with `swift test`.
 - `Scripts/make-app-bundle.sh` - builds a `Latch.app` bundle.

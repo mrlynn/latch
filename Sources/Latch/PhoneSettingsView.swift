@@ -106,6 +106,11 @@ private struct PairingView: View {
             if code == nil { finish("Could not read the Keychain.") }
         }
         .onDisappear { pairing.cancel() }
+        // Settings closes; the code must stop working even if this view lingers.
+        .onReceive(NotificationCenter.default.publisher(for: Locker.userLeft)) { _ in
+            ActivityLog.record(.phonePairingEnded, ["result": "user left"])
+            finish(nil)
+        }
     }
 
     private func finish(_ message: String?) {

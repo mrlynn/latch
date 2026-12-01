@@ -54,7 +54,8 @@ final class Locker: ObservableObject {
     /// Checks in a row before falling back to minimizing, about a second.
     private static let checksBeforeMinimizing = 10
 
-    /// Posted when the user leaves the Mac.
+    /// Posted when the user leaves the Mac or locks everything. Closes the
+    /// windows that needed the PIN.
     static let userLeft = Notification.Name("LatchUserLeft")
 
     private static let relockKey = "relockPolicy"
@@ -185,6 +186,7 @@ final class Locker: ObservableObject {
         // Without a PIN there would be no way to unlock again.
         guard PINStore.hasPIN() else { return }
         ActivityLog.record(.lockedAll)
+        NotificationCenter.default.post(name: Self.userLeft, object: nil)
         sessions.endAll()
         for app in NSWorkspace.shared.runningApplications {
             guard let id = app.bundleIdentifier, isProtected(id) else { continue }
