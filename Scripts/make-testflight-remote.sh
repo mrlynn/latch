@@ -17,7 +17,7 @@ if [ "${1:-}" = "--upload" ]; then
   plutil -insert destination -string upload "$OUT/options.plist"
 fi
 xcodebuild -quiet -project Latch.xcodeproj -scheme LatchRemote -configuration Release \
-  -destination generic/platform=iOS -archivePath "$OUT/LatchRemote.xcarchive" archive
+  -destination generic/platform=iOS -archivePath "$OUT/LatchRemote.xcarchive" -allowProvisioningUpdates archive
 xcodebuild -quiet -exportArchive -archivePath "$OUT/LatchRemote.xcarchive" \
   -exportOptionsPlist "$OUT/options.plist" -exportPath "$OUT/export" -allowProvisioningUpdates
 if [ "${1:-}" = "--upload" ]; then

@@ -10,7 +10,9 @@ final class RemoteModel: ObservableObject {
         case pair(PairingOffer)
     }
 
-    @Published private(set) var macs: [PairedMac] = []
+    @Published private(set) var macs: [PairedMac] = [] {
+        didSet { WatchSync.shared.update(macs) }
+    }
     @Published private(set) var pending: Pending?
     @Published private(set) var isBusy = false
     @Published var notice: Notice?
@@ -20,7 +22,11 @@ final class RemoteModel: ObservableObject {
         var isError: Bool
     }
 
-    init() { macs = MacStore.load() ?? [] }
+    init() {
+        macs = MacStore.load() ?? []
+        // Not sent by didSet during init.
+        WatchSync.shared.update(macs)
+    }
 
     // MARK: - Codes
 

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 xcodebuild -quiet -project Latch.xcodeproj -scheme LatchRemote -configuration Release \
-  -destination generic/platform=iOS -archivePath "$OUT/LatchRemote.xcarchive" archive
+  -destination generic/platform=iOS -archivePath "$OUT/LatchRemote.xcarchive" -allowProvisioningUpdates archive
 xcodebuild -quiet -exportArchive -archivePath "$OUT/LatchRemote.xcarchive" \
   -exportOptionsPlist Scripts/AdHoc.plist -exportPath "$OUT/export" -allowProvisioningUpdates
 mkdir -p Release

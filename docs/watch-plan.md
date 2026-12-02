@@ -1,7 +1,7 @@
 # Apple Watch: plan
 
-Lock apps on the Mac from the wrist, and see which are open. Status: phase 0 half done;
-the watch can make and use a lock key.
+Lock apps on the Mac from the wrist, and see which are open. Status: phase 0 half
+done (the watch can make and use a lock key); phase 1 built and seen working on a watch.
 
 ## What it does
 
@@ -133,6 +133,29 @@ watch (`-allowProvisioningDeviceRegistration`) so its profile lists it.
 Mac list and status from iCloud, verified against the Mac's key. Macs arrive from the
 phone over WatchConnectivity (`updateApplicationContext`). Proves the target,
 signing, iCloud and the shared code, with no new trust.
+
+Built on 2026-12-02 (`Sources/LatchWatch`, `Sources/LatchRemote/WatchSync.swift`,
+`Sources/Latch/Shared/WatchLink.swift`):
+
+- The phone sends each Mac's ID, name and public key with `updateApplicationContext`
+  whenever its list changes. The watch keeps them in `UserDefaults`.
+- The watch reads `status-<macID>` from the `Remote` zone every 15 seconds while a Mac
+  is on screen, shows it only if `RemoteStatus.replaces` accepts it (signed by that
+  Mac, not older), open apps first. The phone uses the same check now.
+- The watch app is embedded in Latch Remote, bundle id
+  `com.mlynn.latch.remote.watchkitapp`, with the same iCloud container. Both share one
+  version from `project.yml`'s `remoteVersion` group, as App Store Connect requires.
+- Tests: `WatchLinkTests`, five. Four deliberate breaks each failed a test.
+
+On devices, 2026-12-02 at 09:05: the Ad Hoc build (production iCloud) on the iPhone,
+its watch app installed on the Apple Watch Ultra with `devicectl`. With Latch Remote
+opened once on the phone, the watch showed Michael's Mac mini, "1 open": Messages open,
+Signal locked. On the Mac, Messages was running and visible and Signal was not running.
+Screenshots were taken with `devicectl device capture screenshot`; it returns black
+while the watch screen is off.
+
+Not tried: two Macs, a Mac with remote lock off, the watch away from the phone, a
+change seen within the 15 seconds, and the TestFlight build.
 
 ### 2. Watch key and pairing v3
 
