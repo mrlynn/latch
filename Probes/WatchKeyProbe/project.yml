@@ -1,0 +1,26 @@
+# Phase 0 of docs/watch-plan.md. A watch-only app, apart from Latch and Latch
+# Remote, that checks the watch can make and use a Secure Enclave lock key.
+# Run: xcodegen, then build the WatchKeyProbe scheme for a watch.
+name: WatchKeyProbe
+options:
+  bundleIdPrefix: com.mlynn
+targets:
+  WatchKeyProbe:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - Sources
+      - path: ../../Sources/Latch/Shared/PhoneProtocol.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mlynn.latch.watchprobe
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Key Probe
+        INFOPLIST_KEY_WKApplication: YES
+        INFOPLIST_KEY_WKWatchOnly: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: YZ36Z8GSEN
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"

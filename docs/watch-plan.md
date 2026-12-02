@@ -1,6 +1,7 @@
 # Apple Watch: plan
 
-Lock apps on the Mac from the wrist, and see which are open. Status: not started.
+Lock apps on the Mac from the wrist, and see which are open. Status: phase 0 half done;
+the watch can make and use a lock key.
 
 ## What it does
 
@@ -29,8 +30,8 @@ Not included:
 The watch makes a P-256 key in its Secure Enclave, usable without a passcode prompt
 while the watch is unlocked on the wrist (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`,
 `.privateKeyUsage`, as `PhoneKey.createLockKey`). The watchOS SDK has `SecureEnclave`
-from watchOS 6. Whether every supported watch has the hardware is checked first, on
-a device (phase 0).
+from watchOS 6, and an Apple Watch Ultra made and used one (phase 0). Older watches are
+not tested.
 
 The Mac learns the key the way it learns the phone's: during pairing, inside the
 request the phone authenticates with the one-time secret from the Mac's screen. So
@@ -106,9 +107,26 @@ Each phase ships alone.
 
 ### 0. Checks on devices (no code)
 
-- `SecureEnclave.isAvailable` and making a key, on the oldest watch to support.
-- Tap Lock This App on an alert on the watch, with the phone in a pocket and with it
-  away. Record whether the Mac locked, from its log.
+- **Done, passed.** The key, with `Probes/WatchKeyProbe`, a watch-only app apart from
+  Latch Remote. On 2026-12-02, on an Apple Watch Ultra (first generation, watchOS
+  26.6.1), installed with `devicectl` and run with its output read back:
+
+  | Check | Result |
+  | --- | --- |
+  | `SecureEnclave.isAvailable` | Yes |
+  | Make a lock key, settings as the phone's | Passed, 43 ms |
+  | Sign a lock transcript, verify it | Passed, 19 ms |
+  | Save the key blob in the Keychain, read it back | Passed |
+  | Sign again with the stored blob, same public key | Passed |
+
+  Not tried: an older watch (watchOS 10 runs back to Series 4), and using the key
+  with the watch off the wrist, which should fail.
+
+- **Not done.** Tap Lock This App on an alert on the watch, with the phone in a pocket
+  and with it away. Record whether the Mac locked, from its log.
+
+Installing needed the watch awake, unlocked and on the Mac's Wi-Fi, and a build for that
+watch (`-allowProvisioningDeviceRegistration`) so its profile lists it.
 
 ### 1. Watch app, read-only
 
