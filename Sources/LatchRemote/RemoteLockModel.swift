@@ -1,11 +1,33 @@
 import CloudKit
 import SwiftUI
 
+/// A Mac this device can lock. The iPhone's and the watch's records of it.
+protocol LockableMac {
+    var id: String { get }
+    var name: String { get }
+    var macKey: Data { get }
+}
+
 /// Sends lock commands to a Mac through iCloud and waits for its signed answer.
+/// Compiled into Latch Remote and its watch app; each signs with its own key.
 @MainActor
 final class RemoteLockModel: ObservableObject {
-    /// One for the app, alerts and Siri, so commands stay in order.
-    static let shared = RemoteLockModel()
+    /// Signs a new command for a Mac, its number saved as used first. An
+    /// empty app ID means every app.
+    typealias MakeCommand = @MainActor (_ macID: String, _ appID: String) throws -> RemoteCommand
+
+    private let makeCommand: MakeCommand
+    private let findMac: @MainActor (String) -> (any LockableMac)?
+
+    init(makeCommand: @escaping MakeCommand, findMac: @escaping @MainActor (String) -> (any LockableMac)?) {
+        (self.makeCommand, self.findMac) = (makeCommand, findMac)
+    }
+
+    #if os(watchOS)
+    nonisolated private static let device = "This watch"
+    #else
+    nonisolated private static let device = "This iPhone"
+    #endif
 
     enum State: Equatable {
         case sending, waiting, noAnswer
@@ -46,7 +68,7 @@ final class RemoteLockModel: ObservableObject {
                 case .noPIN: return "Not locked: set a PIN in Latch on the Mac first."
                 case .expired: return "Not locked: the command was more than a day old."
                 case .unsupported: return "Not locked: update Latch on the Mac."
-                case .rejected: return "Not locked: the Mac refused it. This iPhone may have been removed there."
+                case .rejected: return "Not locked: the Mac refused it. \(RemoteLockModel.device) may have been removed there."
                 }
             }
         }
@@ -77,8 +99,8 @@ final class RemoteLockModel: ObservableObject {
     /// For when there is only a little time, in the background. The command
     /// is already on its way if this returns `.waiting`.
     func lockAndWait(_ target: Target, limit: Duration) async -> State {
-        guard let mac = MacStore.load()?.first(where: { $0.id == target.macID }) else {
-            return .failed("This iPhone is not paired with that Mac.")
+        guard let mac = findMac(target.macID) else {
+            return .failed("\(Self.device) is not paired with that Mac.")
         }
         lock(target, mac)
         let start = ContinuousClock.now
@@ -89,7 +111,7 @@ final class RemoteLockModel: ObservableObject {
         return states[target] ?? .waiting
     }
 
-    func lock(_ target: Target, _ mac: PairedMac) {
+    func lock(_ target: Target, _ mac: any LockableMac) {
         guard states[target]?.isWorking != true else { return }
         tasks[target]?.cancel()
         if target.appID.isEmpty {
@@ -102,7 +124,7 @@ final class RemoteLockModel: ObservableObject {
             sending[mac.id] = nil
         }
         do {
-            let command = try LockCommands.make(for: mac.id, appID: target.appID)
+            let command = try makeCommand(mac.id, target.appID)
             // The Mac refuses a command older than one it has run, so they
             // must arrive in order.
             let previous = sending[mac.id]
@@ -120,7 +142,7 @@ final class RemoteLockModel: ObservableObject {
     }
 
     /// The Mac's list of apps, if it has sent one.
-    func refresh(_ mac: PairedMac) async {
+    func refresh(_ mac: any LockableMac) async {
         guard let record = try? await impatiently({ try await $0.record(for: RemoteCloud.statusID(mac.id)) }),
               let status = RemoteCloud.status(record),
               status.replaces(statuses[mac.id], macID: mac.id, macKey: mac.macKey) else { return }
@@ -128,7 +150,7 @@ final class RemoteLockModel: ObservableObject {
     }
 
     private func run(
-        _ command: RemoteCommand, _ mac: PairedMac, _ target: Target, _ send: Task<Void, Error>
+        _ command: RemoteCommand, _ mac: any LockableMac, _ target: Target, _ send: Task<Void, Error>
     ) async {
         do {
             try await send.value
@@ -165,7 +187,7 @@ final class RemoteLockModel: ObservableObject {
         }
     }
 
-    private func wait(for command: RemoteCommand, _ mac: PairedMac, _ target: Target) async throws {
+    private func wait(for command: RemoteCommand, _ mac: any LockableMac, _ target: Target) async throws {
         let start = ContinuousClock.now
         while ContinuousClock.now - start < Self.answerLimit {
             let isLate = ContinuousClock.now - start > Self.answerExpected
