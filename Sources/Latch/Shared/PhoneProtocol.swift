@@ -63,9 +63,10 @@ struct PairingOffer: Codable, Equatable {
     var macID: String
     var macName: String
     var macKey: Data
-    /// 2 takes a lock key too. Missing from older Macs.
-    var version: Int? = 2
+    /// 2 takes a lock key too, 3 an Apple Watch. Missing from older Macs.
+    var version: Int? = 3
     var takesLockKey: Bool { (version ?? 1) >= 2 }
+    var takesWatch: Bool { (version ?? 1) >= 3 }
 
     var url: URL? { PhoneLink.url("pair", self) }
     init?(url: URL) {
@@ -91,6 +92,30 @@ struct PairingOffer: Codable, Equatable {
 
     func reply(to request: PairRequest) -> Data { tag(replyTranscript(request.phoneID)) }
 
+    /// From a phone already paired with this Mac, scanning a new code.
+    func request(phoneID: String, watch: LockDevice) -> AddWatchRequest {
+        AddWatchRequest(phoneID: phoneID, watch: watch, mac: tag(watchTranscript(phoneID, watch)))
+    }
+
+    /// Only for a phone this Mac already has, so whoever adds a watch could
+    /// already lock from that phone. Its key must be new: one shared with the
+    /// phone's unlock key would let it unlock.
+    func accepts(_ request: AddWatchRequest, from phones: [PairedPhone]) -> Bool {
+        let watch = request.watch
+        guard isValid(request.mac, watchTranscript(request.phoneID, watch)), isKey(watch.lockKey),
+              !watch.id.isEmpty, let phone = phones.first(where: { $0.id == request.phoneID }) else { return false }
+        return !phones.contains { $0.id == watch.id || $0.publicKey == watch.lockKey || $0.lockKey == watch.lockKey }
+            && phone.lockKey != nil
+    }
+
+    func reply(to request: AddWatchRequest) -> Data {
+        tag(watchReplyTranscript(request.phoneID, request.watch.id))
+    }
+
+    func acceptsReply(_ mac: Data, phoneID: String, watchID: String) -> Bool {
+        isValid(mac, watchReplyTranscript(phoneID, watchID))
+    }
+
     func acceptsReply(_ mac: Data, phoneID: String) -> Bool { isValid(mac, replyTranscript(phoneID)) }
 
     private func requestTranscript(_ phoneID: String, _ name: String, _ key: Data, _ lockKey: Data?) -> Data {
@@ -100,6 +125,13 @@ struct PairingOffer: Codable, Equatable {
     }
     private func isKey(_ data: Data) -> Bool {
         (try? P256.Signing.PublicKey(x963Representation: data)) != nil
+    }
+    private func watchTranscript(_ phoneID: String, _ watch: LockDevice) -> Data {
+        phoneTranscript("latch-pair-watch-v1",
+                        [macID.bytes, macKey, phoneID.bytes, watch.id.bytes, watch.name.bytes, watch.lockKey])
+    }
+    private func watchReplyTranscript(_ phoneID: String, _ watchID: String) -> Data {
+        phoneTranscript("latch-pair-watch-reply-v1", [macID.bytes, phoneID.bytes, watchID.bytes])
     }
     private func replyTranscript(_ phoneID: String) -> Data {
         phoneTranscript("latch-pair-reply-v1", [macID.bytes, phoneID.bytes])
@@ -118,6 +150,33 @@ struct PairRequest: Codable, Equatable {
     var publicKey: Data
     var lockKey: Data?
     var mac: Data
+}
+
+/// A device that can only lock, such as an Apple Watch.
+struct LockDevice: Codable, Equatable {
+    var id: String
+    var name: String
+    var lockKey: Data
+}
+
+struct AddWatchRequest: Codable, Equatable {
+    /// The phone it is added through, already paired with the Mac.
+    var phoneID: String
+    var watch: LockDevice
+    var mac: Data
+}
+
+/// An Apple Watch the Mac accepts lock commands from, and nothing else.
+struct PairedWatch: Codable, Equatable, Identifiable {
+    var id: String
+    var name: String
+    /// Removing that phone removes this too.
+    var phoneID: String
+    var lockKey: Data
+
+    /// For checking lock commands with the phones' code. It has no unlock
+    /// key: the empty one is not a key, and `UnlockOffer.accepts` skips it.
+    var lockSigner: PairedPhone { PairedPhone(id: id, name: name, publicKey: Data(), lockKey: lockKey) }
 }
 
 /// A phone the Mac accepts approvals from.
@@ -163,7 +222,8 @@ struct UnlockOffer: Codable, Equatable {
 
     func accepts(_ approval: UnlockApproval, from phones: [PairedPhone]) -> PairedPhone? {
         phones.first {
-            $0.id == approval.phoneID
+            // A watch's entry has no unlock key.
+            !$0.publicKey.isEmpty && $0.id == approval.phoneID
                 && Self.verify(approval.signature, approvalTranscript(phoneID: $0.id), key: $0.publicKey)
         }
     }
@@ -189,6 +249,8 @@ struct UnlockApproval: Codable, Equatable {
 enum PhoneMessage: Codable, Equatable {
     case pair(PairRequest)
     case unlock(UnlockApproval)
+    /// Only to a Mac whose code says `takesWatch`: older ones cannot read it.
+    case addWatch(AddWatchRequest)
 }
 
 struct PhoneReply: Codable, Equatable {

@@ -11,11 +11,17 @@ struct WatchMac: Codable, Equatable, Identifiable {
     var id: String
     var name: String
     var macKey: Data
+    /// The watch's ID on that Mac, once the Mac has accepted its lock key.
+    var watchID: String?
 }
 
 enum WatchLink {
     private static let macsKey = "macs", versionKey = "version"
     static let version = 1
+
+    /// The phone asks the watch to make a lock key for a Mac, with
+    /// `WCSession.sendMessage`. The answer is a `LockDevice`.
+    static let requestKey = "request", lockKeyRequest = "lockKey", macIDKey = "macID", deviceKey = "device"
 
     /// For `WCSession.updateApplicationContext`, which keeps only the newest.
     static func context(_ macs: [WatchMac]) -> [String: Any] {

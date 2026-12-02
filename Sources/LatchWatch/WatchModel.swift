@@ -11,6 +11,8 @@ final class WatchModel: NSObject, ObservableObject {
     /// Why the last check of a Mac failed, if it did.
     @Published private(set) var problems: [String: String] = [:]
     @Published private(set) var hasHeardFromPhone = false
+    /// Macs this watch holds a lock key for, by Mac ID: the watch's ID there.
+    @Published private(set) var keyIDs: [String: String] = [:]
 
     private static let storeKey = "macs"
     private static let requestTimeout: TimeInterval = 5
@@ -24,9 +26,19 @@ final class WatchModel: NSObject, ObservableObject {
             macs = saved
             hasHeardFromPhone = true
         }
+        loadKeys()
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
+    }
+
+    /// Whether the Mac accepted this watch's current key for it.
+    func canLock(_ mac: WatchMac) -> Bool {
+        mac.watchID != nil && keyIDs[mac.id] == mac.watchID
+    }
+
+    private func loadKeys() {
+        keyIDs = (WatchKeys.load() ?? [:]).mapValues(\.watchID)
     }
 
     func refresh(_ mac: WatchMac) async {
@@ -69,5 +81,19 @@ extension WatchModel: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
         Task { @MainActor in self.received(context) }
+    }
+
+    /// The phone asks for a lock key while adding this watch to a Mac.
+    nonisolated func session(
+        _ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void
+    ) {
+        guard message[WatchLink.requestKey] as? String == WatchLink.lockKeyRequest,
+              let macID = message[WatchLink.macIDKey] as? String else { return replyHandler([:]) }
+        Task { @MainActor in
+            guard let device = try? WatchKeys.make(for: macID),
+                  let data = try? JSONEncoder().encode(device) else { return replyHandler([:]) }
+            self.loadKeys()
+            replyHandler([WatchLink.deviceKey: data])
+        }
     }
 }

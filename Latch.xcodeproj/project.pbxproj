@@ -15,6 +15,7 @@
 		18044F2C2B6C51B2A4C1DC68 /* IntruderCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6890F2A7E85161EE931D2CCB /* IntruderCamera.swift */; };
 		1BDF1E3A34B8E1BABF67DDA1 /* RemoteProblems.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4FE5C0B85D150652ADF062A /* RemoteProblems.swift */; };
 		211799442B79A8249F510898 /* RemoteModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A743A13F2741F535DC05C78C /* RemoteModel.swift */; };
+		21C2FDD53780DE263F430A64 /* WatchKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3207EAA4CF067645E92D4F17 /* WatchKeys.swift */; };
 		26C89A49198DE593EA8BACB4 /* Locker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949CCFA8C99EC9A048D35B43 /* Locker.swift */; };
 		2887C391A7B2BB828ABB8D64 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6DF1EA987D92D9D3F8701C0 /* WatchLink.swift */; };
 		2B5705A0FA5D46C9C282C0DC /* MacViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37A33EC1A84B42F6D8D550F /* MacViews.swift */; };
@@ -124,6 +125,7 @@
 		2F0CECD938FF27667298F407 /* LatchCloud.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LatchCloud.entitlements; sourceTree = "<group>"; };
 		2F9AA542C017F5960703E061 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		2F9FA83B68F9F56A7A4CA11D /* LatchAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatchAlert.swift; sourceTree = "<group>"; };
+		3207EAA4CF067645E92D4F17 /* WatchKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchKeys.swift; sourceTree = "<group>"; };
 		33CCEC1AC1EB01F3656AB13E /* PhoneUnlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneUnlock.swift; sourceTree = "<group>"; };
 		34CB688642F0CABA9277F8B3 /* RestartGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestartGuard.swift; sourceTree = "<group>"; };
 		369561EB436B9303E9B42958 /* PhoneServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneServer.swift; sourceTree = "<group>"; };
@@ -362,6 +364,7 @@
 				4CB91B5E5A4AA528B5D88471 /* LatchWatchApp.swift */,
 				F37A33EC1A84B42F6D8D550F /* MacViews.swift */,
 				D1F0740DA7B05C2D8DDC0F97 /* PrivacyInfo.xcprivacy */,
+				3207EAA4CF067645E92D4F17 /* WatchKeys.swift */,
 				25F6485CA3A93E2A99D105F2 /* WatchModel.swift */,
 			);
 			path = LatchWatch;
@@ -511,6 +514,7 @@
 				2B5705A0FA5D46C9C282C0DC /* MacViews.swift in Sources */,
 				D605ED946BA1D55C57AFA659 /* PhoneProtocol.swift in Sources */,
 				D484037D507F54305C14C2D9 /* RemoteCommand.swift in Sources */,
+				21C2FDD53780DE263F430A64 /* WatchKeys.swift in Sources */,
 				4519679D44BBDD0E11582EA5 /* WatchLink.swift in Sources */,
 				14BB342004BCD0D8900106F5 /* WatchModel.swift in Sources */,
 			);

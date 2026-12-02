@@ -10,6 +10,7 @@ enum LogKind: String, Codable, CaseIterable {
     case photoTaken, photoFailed
     // Devices
     case phonePairingStarted, phonePaired, phonePairingEnded, phoneRemoved, remoteHistoryFailed
+    case watchPaired, watchRemoved
     // Alerts
     case alertSent, alertFailed
     // Settings
@@ -36,7 +37,8 @@ enum LogKind: String, Codable, CaseIterable {
              .remoteLocked: return .access
         case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected, .remoteLockRejected: return .failures
         case .photoTaken, .photoFailed: return .photos
-        case .phonePairingStarted, .phonePaired, .phonePairingEnded, .phoneRemoved, .remoteHistoryFailed: return .devices
+        case .phonePairingStarted, .phonePaired, .phonePairingEnded, .phoneRemoved, .remoteHistoryFailed,
+             .watchPaired, .watchRemoved: return .devices
         case .alertSent, .alertFailed: return .alerts
         case .pinSet, .pinChanged, .settingChanged, .appProtected, .appUnprotected, .settingsOpened: return .settings
         case .started, .quit, .handedOver, .endedUnexpectedly: return .latch
@@ -48,7 +50,7 @@ enum LogKind: String, Codable, CaseIterable {
         switch self {
         case .wrongPIN, .lockedOut, .touchIDRejected, .phoneRejected, .remoteLockRejected, .endedUnexpectedly, .remoteHistoryFailed,
              .logCleared: return .warning
-        case .photoTaken, .photoFailed, .alertFailed, .phonePaired, .phoneRemoved, .pinSet, .pinChanged,
+        case .photoTaken, .photoFailed, .alertFailed, .phonePaired, .phoneRemoved, .watchPaired, .watchRemoved, .pinSet, .pinChanged,
              .settingChanged, .appProtected, .appUnprotected, .logExported, .logPruned, .remoteLocked: return .notice
         default: return .info
         }
@@ -74,6 +76,8 @@ enum LogKind: String, Codable, CaseIterable {
         case .phonePaired: return "iPhone added"
         case .phonePairingEnded: return "iPhone pairing ended"
         case .phoneRemoved: return "iPhone removed"
+        case .watchPaired: return "Apple Watch added"
+        case .watchRemoved: return "Apple Watch removed"
         case .remoteHistoryFailed: return "iPhone lock history not saved"
         case .alertSent: return "Alert sent"
         case .alertFailed: return "Alert could not be sent"

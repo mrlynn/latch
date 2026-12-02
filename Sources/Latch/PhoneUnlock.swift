@@ -34,8 +34,9 @@ final class PhoneUnlock {
         }
     }
 
+    /// Adds a phone, or a watch through a phone already paired.
     func beginPairing(
-        onPaired: @escaping (PairedPhone) -> Void, onFailure: @escaping (Failure) -> Void
+        onPaired: @escaping () -> Void, onFailure: @escaping (Failure) -> Void
     ) -> NSImage? {
         guard let identity = PhoneStore.identity() else { return nil }
         let offer = PairingOffer(
@@ -43,18 +44,29 @@ final class PhoneUnlock {
             macName: Host.current().localizedName ?? "Mac", macKey: identity.key.publicKey.x963Representation
         )
         return begin(offer.service, offer.url, Self.pairingLifetime, onFailure: onFailure) { message in
-            guard case .pair(let request) = message, offer.accepts(request) else {
+            switch message {
+            case .pair(let request) where offer.accepts(request):
+                let phone = PairedPhone(
+                    id: request.phoneID, name: String(request.name.prefix(60)), publicKey: request.publicKey,
+                    lockKey: request.lockKey
+                )
+                guard PhoneStore.add(phone) else { return nil }
+                ActivityLog.record(.phonePaired, subject: phone.id, name: phone.name)
+                DispatchQueue.main.async { onPaired() }
+                return PhoneReply(ok: true, mac: offer.reply(to: request))
+            case .addWatch(let request) where offer.accepts(request, from: PhoneStore.phones()):
+                let watch = PairedWatch(
+                    id: request.watch.id, name: String(request.watch.name.prefix(60)), phoneID: request.phoneID,
+                    lockKey: request.watch.lockKey
+                )
+                guard PhoneStore.add(watch) else { return nil }
+                ActivityLog.record(.watchPaired, subject: watch.id, name: watch.name)
+                DispatchQueue.main.async { onPaired() }
+                return PhoneReply(ok: true, mac: offer.reply(to: request))
+            default:
                 ActivityLog.record(.phoneRejected, name: "Pairing")
                 return nil
             }
-            let phone = PairedPhone(
-                id: request.phoneID, name: String(request.name.prefix(60)), publicKey: request.publicKey,
-                lockKey: request.lockKey
-            )
-            guard PhoneStore.add(phone) else { return nil }
-            ActivityLog.record(.phonePaired, subject: phone.id, name: phone.name)
-            DispatchQueue.main.async { onPaired(phone) }
-            return PhoneReply(ok: true, mac: offer.reply(to: request))
         }
     }
 

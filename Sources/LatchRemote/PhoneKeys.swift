@@ -16,6 +16,8 @@ struct PairedMac: Codable, Identifiable, Equatable {
     var lockKeyBlob: Data?
     /// The last number used for a command.
     var lastSequence: Int64?
+    /// This iPhone's Apple Watch, once the Mac has accepted its lock key.
+    var watchID: String?
 }
 
 enum MacStore {

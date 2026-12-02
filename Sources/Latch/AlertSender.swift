@@ -82,7 +82,7 @@ final class AlertSender {
     /// Returns the alert's id, or nil if this kind is not sent.
     func send(_ kind: LatchAlert.Kind, appName: String, appID: String?) -> String? {
         guard Self.isSupported, AlertMode.load().includes(kind) else { return nil }
-        let macID = RemoteCommandReceiver.isEnabled && PhoneStore.phones().contains { $0.lockKey != nil }
+        let macID = RemoteCommandReceiver.isEnabled && !PhoneStore.lockSigners().isEmpty
             ? PhoneStore.identity()?.macID : nil
         let alert = LatchAlert(
             id: UUID().uuidString, kind: kind, appName: appName,

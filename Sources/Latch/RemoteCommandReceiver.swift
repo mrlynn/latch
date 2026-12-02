@@ -23,7 +23,7 @@ final class RemoteCommandReceiver: @unchecked Sendable {
     private lazy var exchange = RemoteExchange(mailbox: mailbox, host: RemoteExchange.Host(
         isEnabled: { Self.isEnabled },
         identity: PhoneStore.identity,
-        phones: PhoneStore.phones,
+        phones: PhoneStore.lockSigners,
         readHistory: { [historyItem] in
             guard case .found(let data) = historyItem.read() else { return nil }
             return try? JSONDecoder().decode(RemoteHistory.self, from: data)
@@ -137,7 +137,7 @@ final class RemoteCommandReceiver: @unchecked Sendable {
     private func fetch() {
         guard Self.isEnabled, Date() >= waitUntil else { return }
         guard !isFetching else { fetchAgain = true; return }
-        guard PhoneStore.phones().contains(where: { $0.lockKey != nil }) else { return }
+        guard !PhoneStore.lockSigners().isEmpty else { return }
         isFetching = true
         lastFetch = Date()
         Task { @MainActor in
@@ -175,7 +175,7 @@ final class RemoteCommandReceiver: @unchecked Sendable {
             problems.publish = nil
             return
         }
-        guard PhoneStore.phones().contains(where: { $0.lockKey != nil }), let identity = PhoneStore.identity(),
+        guard !PhoneStore.lockSigners().isEmpty, let identity = PhoneStore.identity(),
               let status = try? RemoteStatus(macID: identity.macID, apps: apps, date: Date(), key: identity.key),
               let record = try? RemoteCloud.record(status) else { return }
         isPublishing = true
