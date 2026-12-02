@@ -1,7 +1,13 @@
 # TestFlight and App Store: what to enter
 
-Drafts for App Store Connect. Build 4 is in internal testing. None of the text below
-has been entered or submitted.
+What goes into App Store Connect. On 2026-12-01 the test information was saved and build
+4 was added to the external group Beta Testers and submitted for Beta App Review, with
+"Sign-in required" off. The group has no testers yet: add them, or a public link, once
+Apple approves the build.
+
+- Privacy policy: https://applatch.app/privacy
+- Marketing: https://applatch.app. The beta description and review notes link to
+  https://latch.mlynn.dev/download, the same site.
 
 ## Order
 
@@ -11,8 +17,8 @@ has been entered or submitted.
 2. `sh Scripts/make-testflight-remote.sh --upload`
 3. Done: the Internal group, with one tester and automatic distribution off. Build 4
    kept the pairing of the Ad Hoc copy, and Lock All worked on 2026-12-01.
-4. Before external testers: a public download of the Mac app, and the privacy policy
-   at a public address. The repository is private, so neither is public now.
+4. Done: the Mac download and the privacy policy are public, on the site
+   (`~/code/latch-web`).
 5. Build 3 failed processing (error 90626): an App Intent description cannot contain
    "mac". Uploading succeeds first, so check the status in TestFlight afterwards.
 6. Raise `CURRENT_PROJECT_VERSION` before each upload. Builds expire after 90 days.
@@ -44,24 +50,41 @@ It needs Latch on a Mac with macOS 13 or later.
 No account and no server of ours. Alerts and locking use your own iCloud. Latch is a
 deterrent: it hides apps, and does not encrypt them or lock your Mac.
 
-## Beta: what to test
+## Beta app description (saved)
 
-Pair with Latch on your Mac, then: unlock by scanning; Lock All Apps; Lock One App;
-the buttons on an alert; Siri and Shortcuts. Try Wi-Fi and cellular. For locking and
-alerts, sign in to the same iCloud account on both devices. Tell us what the
-screen said and the time if it does not lock.
+Latch Remote is the companion to Latch, a menu bar app that locks apps on your Mac. It
+needs Latch 0.2.1 or later on a Mac with macOS 13 or later, from
+https://latch.mlynn.dev/download
+
+Pair with Latch on your Mac, then try: unlocking by scanning a code with Face ID; Lock
+All Apps; locking one app; the buttons on an alert; Siri and Shortcuts. Try Wi-Fi and
+cellular. For locking and alerts, sign in to the same iCloud account on both devices. If
+it does not lock, tell us what the screen said and the time.
+
+No account and no server of ours: alerts and locking use your own iCloud. Latch is a
+deterrent: it hides apps, and does not encrypt them or lock your Mac.
+
+## What to test (build 4)
+
+Pair with Latch 0.2.1 on your Mac, then try: unlocking by scanning a code; Lock All Apps;
+locking one app; the buttons on an alert; Siri and Shortcuts. Try Wi-Fi and cellular. For
+locking and alerts, sign in to the same iCloud account on both devices. If it does not
+lock, tell us what the screen said and the time.
 
 ## Review notes
 
-Latch Remote needs the Mac app. It is notarized: TODO public download link.
-Video of pairing, unlocking and locking: TODO.
+Saved. A video of pairing, unlocking and locking would help; none is linked yet.
+
+Latch Remote is the companion to Latch, a notarized menu bar app for macOS 13 or later.
+Download it from https://latch.mlynn.dev/download
 
 1. On a Mac, open Latch, set a PIN and add an app, such as Calculator.
-2. Settings > Add iPhone, enter the PIN, and scan the code in Latch Remote.
-   Allow the camera and the local network. Both devices on one network.
+2. In Latch, Settings > Add iPhone, enter the PIN, and scan the code in Latch Remote.
+   Allow the camera and the local network. Both devices must be on one network.
 3. Open Calculator on the Mac, choose Use iPhone, and scan to unlock it.
-4. To lock from the phone: turn on "Allow locking from iPhone" on the Mac, sign in to
-   the same iCloud account on both, then tap Lock All Apps.
+4. To lock from the phone: turn on "Allow locking from iPhone" in Latch's Settings,
+   sign in to the same iCloud account on both devices, then tap Lock All Apps in Latch
+   Remote.
 
 No account is needed in the app. It never controls a Mac that has not been paired by
 scanning a code on its screen after entering its PIN.
