@@ -1,7 +1,8 @@
 # Apple Watch: plan
 
 Lock apps on the Mac from the wrist, and see which are open. Status: phase 0 half
-done (the watch can make and use a lock key); phase 1 built and seen working on a watch.
+done (the watch can make and use a lock key); phase 1 built and seen working on a watch; phase 2 built, and a watch added on
+devices.
 
 ## What it does
 
@@ -161,6 +162,41 @@ change seen within the 15 seconds, and the TestFlight build.
 
 Mac: lock-only devices in `PhoneStore`, pairing v3, Settings rows. Phone: Add Apple
 Watch. Watch: key, Keychain, sequence. Latch 0.3.
+
+Built on 2026-12-02, differently from the pairing section above: a separate message
+rather than a field in `PairRequest`, so pairing a phone is unchanged.
+
+- `PairingOffer.version` is 3 (`takesWatch`). A phone already paired with the Mac, with
+  a lock key, scanning a new code offers "Add your Apple Watch" instead of adding itself
+  again. To add the phone again, remove the Mac on the phone first.
+- After Face ID, the phone asks the watch (`sendMessage`, watch app open) for a key.
+  The watch makes it, keeps the blob in its Keychain by Mac ID, and answers with a
+  `LockDevice`: a new ID, its name and the public key.
+- `PhoneMessage.addWatch(AddWatchRequest)`, tagged with the code's secret over
+  `latch-pair-watch-v1` (Mac ID and key, phone ID, watch ID, name and key). The Mac
+  accepts it only for a phone it has with a lock key, and only for a key that is not
+  one of that phone's and an ID that is not a phone's. It replies over
+  `latch-pair-watch-reply-v1` (Mac, phone and watch IDs).
+- The Mac keeps `PairedWatch` in the Keychain item `watches`, one for each phone; a
+  new one replaces the last. `PhoneStore.lockSigners` gives the phones with lock keys
+  and the watches whose phone is still paired, for checking commands; the watch's
+  entry has an empty unlock key, which `UnlockOffer.accepts` skips and could not verify
+  anyway. Removing a phone removes its watches. Settings lists each under its phone,
+  "lock only", with Remove, and any whose phone is gone as "not in use". Log events
+  `watchPaired` and `watchRemoved`.
+- The phone saves the watch's ID with the Mac and passes it on in `WatchMac.watchID`;
+  the watch shows "This watch can lock" when it matches the key it holds.
+- Tests: `WatchPairingTests`, ten. Six deliberate breaks of the checks each failed a
+  test; removing the empty-key skip in `UnlockOffer.accepts` failed none, as the empty
+  key never verifies.
+
+Known: the watch replaces its key for a Mac before the Mac answers, so a refused or
+failed add leaves the watch unable to lock that Mac until added again.
+
+On devices, 2026-12-02: a Developer ID build of Latch, not notarized, in place of 0.2.1
+(kept as `Release/Latch-0.2.1-installed.app`), and the Ad Hoc phone and watch apps.
+Reported added; the Mac saved its `watches` Keychain item at 09:52:21. The watch's
+"can lock" line was not seen: its screen was off for each screenshot.
 
 ### 3. Locking from the watch
 

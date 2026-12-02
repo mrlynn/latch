@@ -170,7 +170,7 @@ private struct ConfirmView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: isPairing ? "desktopcomputer" : "lock.open")
+            Image(systemName: icon)
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
             Text(title).font(.title2.bold()).multilineTextAlignment(.center)
@@ -178,7 +178,7 @@ private struct ConfirmView: View {
             Spacer()
             Button(action: confirm) {
                 Group {
-                    if isBusy { ProgressView() } else { Text(isPairing ? "Add Mac" : "Unlock") }
+                    if isBusy { ProgressView() } else { Text(button) }
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -190,19 +190,32 @@ private struct ConfirmView: View {
         .padding(24)
     }
 
-    private var isPairing: Bool {
-        if case .pair = pending { return true }
-        return false
+    private var icon: String {
+        switch pending {
+        case .pair: return "desktopcomputer"
+        case .addWatch: return "applewatch"
+        case .unlock: return "lock.open"
+        }
+    }
+    private var button: String {
+        switch pending {
+        case .pair: return "Add Mac"
+        case .addWatch: return "Add Apple Watch"
+        case .unlock: return "Unlock"
+        }
     }
     private var title: String {
         switch pending {
         case .pair(let offer): return "Add “\(offer.macName)”?"
+        case .addWatch(_, let mac): return "Add your Apple Watch to “\(mac.name)”?"
         case .unlock(let offer, _): return "Unlock “\(offer.appName)”?"
         }
     }
     private var detail: String {
         switch pending {
         case .pair: return "This iPhone will be able to unlock apps on that Mac with Face ID."
+        case .addWatch:
+            return "Open Latch on your watch first. It will be able to lock apps on that Mac, never unlock them. To add this iPhone again instead, remove the Mac here first."
         case .unlock(_, let mac): return "On \(mac.name). Only continue if you are at that Mac."
         }
     }

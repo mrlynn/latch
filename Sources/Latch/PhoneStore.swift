@@ -28,10 +28,40 @@ enum PhoneStore {
         return save(phones().filter { $0.id != phone.id } + [phone])
     }
 
+    /// Removes its watches too: they were added through it.
     @discardableResult
     static func remove(id: String) -> Bool {
         if case .failed = read("phones") { return false }
-        return save(phones().filter { $0.id != id })
+        if case .failed = read("watches") { return false }
+        return saveWatches(watches().filter { $0.phoneID != id }) && save(phones().filter { $0.id != id })
+    }
+
+    /// Lock-only. Read at every check for commands, like the phones.
+    static func watches() -> [PairedWatch] {
+        guard isSupported, case .found(let data) = read("watches") else { return [] }
+        return (try? JSONDecoder().decode([PairedWatch].self, from: data)) ?? []
+    }
+
+    /// One watch for each phone: a new one replaces the last, so a watch
+    /// unpaired or erased does not linger.
+    static func add(_ watch: PairedWatch) -> Bool {
+        if case .failed = read("watches") { return false }
+        return saveWatches(watches().filter { $0.phoneID != watch.phoneID && $0.id != watch.id } + [watch])
+    }
+
+    @discardableResult
+    static func removeWatch(id: String) -> Bool {
+        if case .failed = read("watches") { return false }
+        return saveWatches(watches().filter { $0.id != id })
+    }
+
+    /// Every device whose lock commands this Mac runs.
+    static func lockSigners() -> [PairedPhone] { lockSigners(phones: phones(), watches: watches()) }
+
+    static func lockSigners(phones: [PairedPhone], watches: [PairedWatch]) -> [PairedPhone] {
+        let ids = Set(phones.map(\.id))
+        // Only while the phone it came through is still paired.
+        return phones.filter { $0.lockKey != nil } + watches.filter { ids.contains($0.phoneID) }.map(\.lockSigner)
     }
 
     /// Created the first time a phone is paired.
@@ -53,6 +83,10 @@ enum PhoneStore {
 
     private static func save(_ phones: [PairedPhone]) -> Bool {
         (try? JSONEncoder().encode(phones)).map { write($0, "phones") } ?? false
+    }
+
+    private static func saveWatches(_ watches: [PairedWatch]) -> Bool {
+        (try? JSONEncoder().encode(watches)).map { write($0, "watches") } ?? false
     }
 
     private static func read(_ account: String) -> KeychainItem.ReadResult { KeychainItem(account: account).read() }

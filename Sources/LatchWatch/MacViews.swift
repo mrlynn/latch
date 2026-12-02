@@ -50,6 +50,15 @@ struct MacStatusView: View {
                 Text("No list from this Mac yet. Turn on “Allow locking from iPhone” in Latch Settings on the Mac.")
                     .font(.footnote)
             }
+            Section {
+                if model.canLock(mac) {
+                    Label("This watch can lock \(mac.name)", systemImage: "checkmark.circle")
+                        .font(.footnote)
+                } else {
+                    Text("To lock from this watch: in Latch on the Mac, choose Add iPhone, and scan the code with Latch Remote.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
         }
         .navigationTitle(mac.name)
         // Only while on screen: cancelled when it goes away.

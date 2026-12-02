@@ -3,6 +3,7 @@ import SwiftUI
 /// The iPhone section of Settings.
 struct PhoneSettingsView: View {
     @State private var phones = PhoneStore.phones()
+    @State private var watches = PhoneStore.watches()
     @State private var isPairing = false
     @State private var message = ""
     @State private var allowsLocking = RemoteCommandReceiver.isEnabled
@@ -21,9 +22,14 @@ struct PhoneSettingsView: View {
                             } else {
                                 message = "Could not change the Keychain."
                             }
-                            phones = PhoneStore.phones()
+                            reload()
                         }
                     }
+                    ForEach(watches.filter { $0.phoneID == phone.id }) { watchRow($0, note: "lock only") }
+                }
+                // Its iPhone was removed or added again, so it no longer locks.
+                ForEach(watches.filter { watch in !phones.contains { $0.id == watch.phoneID } }) {
+                    watchRow($0, note: "not in use: its iPhone was removed")
                 }
                 Text(explanation)
                     .font(.caption)
@@ -52,10 +58,33 @@ struct PhoneSettingsView: View {
             PairingView { result in
                 isPairing = false
                 message = result ?? ""
-                phones = PhoneStore.phones()
+                reload()
                 RemoteCommandReceiver.shared.settingsChanged()
             }
         }
+    }
+
+    private func watchRow(_ watch: PairedWatch, note: String) -> some View {
+        HStack {
+            Image(systemName: "applewatch")
+            Text(watch.name)
+            Text(note).font(.caption).foregroundColor(.secondary)
+            Spacer()
+            Button("Remove") {
+                if PhoneStore.removeWatch(id: watch.id) {
+                    ActivityLog.record(.watchRemoved, subject: watch.id, name: watch.name)
+                } else {
+                    message = "Could not change the Keychain."
+                }
+                reload()
+            }
+        }
+        .padding(.leading, 20)
+    }
+
+    private func reload() {
+        phones = PhoneStore.phones()
+        watches = PhoneStore.watches()
     }
 
     private var lockExplanation: String {
@@ -68,7 +97,7 @@ struct PhoneSettingsView: View {
         if allowsLocking, let problem = RemoteCommandReceiver.shared.problems.text {
             return problem
         }
-        return "Lock all your apps from Latch Remote, on any network. Goes through your own iCloud, so both devices need the same account. It cannot unlock."
+        return "Lock all your apps from Latch Remote, on any network. Goes through your own iCloud, so both devices need the same account. It cannot unlock. To add an Apple Watch, choose Add iPhone and scan the code with the iPhone already added."
     }
 
     private func setAllowsLocking(_ allowed: Bool) {
@@ -136,7 +165,7 @@ private struct PairingView: View {
         .frame(width: 320)
         .onAppear {
             code = pairing.beginPairing(
-                onPaired: { _ in finish(nil) },
+                onPaired: { finish(nil) },
                 onFailure: { failure in finish(failure == .expired ? "The code expired." : "Latch cannot use the local network. Check Privacy & Security > Local Network.") }
             )
             if code == nil { finish("Could not read the Keychain.") }
