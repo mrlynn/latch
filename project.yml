@@ -93,6 +93,9 @@ targets:
       - Sources/Latch/Shared/PhoneProtocol.swift
       - Sources/Latch/Shared/LatchAlert.swift
       - Sources/Latch/Shared/WatchLink.swift
+      - Sources/LatchRemote/RemoteLockModel.swift
+    dependencies:
+      - target: LatchComplication
     settings:
       groups:
         - remoteVersion
@@ -107,6 +110,24 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: YZ36Z8GSEN
+  LatchComplication:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - Sources/LatchComplication
+    settings:
+      groups:
+        - remoteVersion
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mlynn.latch.remote.watchkitapp.widget
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: LatchComplication-Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Latch
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: YZ36Z8GSEN
+        SKIP_INSTALL: YES
 schemes:
   LatchRemote:
     build:

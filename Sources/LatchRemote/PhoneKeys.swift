@@ -50,6 +50,16 @@ enum MacStore {
     }
 }
 
+extension PairedMac: LockableMac {}
+
+extension RemoteLockModel {
+    /// One for the app, alerts and Siri, so commands stay in order.
+    static let shared = RemoteLockModel(
+        makeCommand: { try LockCommands.make(for: $0, appID: $1) },
+        findMac: { id in MacStore.load()?.first { $0.id == id } }
+    )
+}
+
 /// Makes commands for a Mac. Used from the app, alerts and Siri.
 @MainActor
 enum LockCommands {

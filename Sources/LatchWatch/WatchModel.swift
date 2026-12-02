@@ -21,15 +21,19 @@ final class WatchModel: NSObject, ObservableObject {
 
     override init() {
         super.init()
-        if let data = UserDefaults.standard.data(forKey: Self.storeKey),
-           let saved = try? JSONDecoder().decode([WatchMac].self, from: data) {
-            macs = saved
+        if UserDefaults.standard.data(forKey: Self.storeKey) != nil {
+            macs = Self.savedMacs()
             hasHeardFromPhone = true
         }
         loadKeys()
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
+    }
+
+    static func savedMacs() -> [WatchMac] {
+        UserDefaults.standard.data(forKey: storeKey)
+            .flatMap { try? JSONDecoder().decode([WatchMac].self, from: $0) } ?? []
     }
 
     /// Whether the Mac accepted this watch's current key for it.

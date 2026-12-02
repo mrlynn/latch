@@ -2,7 +2,7 @@
 
 Lock apps on the Mac from the wrist, and see which are open. Status: phase 0 half
 done (the watch can make and use a lock key); phase 1 built and seen working on a watch; phase 2 built, and a watch added on
-devices.
+devices; phase 3 built, and Lock All from the watch worked once.
 
 ## What it does
 
@@ -201,6 +201,28 @@ Reported added; the Mac saved its `watches` Keychain item at 09:52:21. The watch
 ### 3. Locking from the watch
 
 Lock All and one app, replies, haptics, the complication.
+
+Built on 2026-12-02:
+
+- `RemoteLockModel` is shared by Latch Remote and the watch app. It takes how to sign
+  a command and how to find a Mac (`LockableMac`, which `PairedMac` and `WatchMac`
+  are). The phone's behaviour is unchanged.
+- The watch signs with `WatchLockCommands`: its key for that Mac, its ID there as the
+  sender, and its own sequence, saved before sending. It saves to iCloud itself.
+- On the Mac's screen, once the Mac has the watch: Lock All, and each open app as a
+  button. The same states as the phone, then "Locked at". A success or failure haptic,
+  and the list refreshed after a lock.
+- A WidgetKit complication (`Sources/LatchComplication`,
+  `com.mlynn.latch.remote.watchkitapp.widget`; Apple refused `.complication`): a lock in
+  the circular, corner and inline families, opening the app. No names on it.
+
+On devices, 2026-12-02: the Ad Hoc build, the Mac on the phase 2 test build. Lock All
+on the watch was reported as "Locked at"; the Mac's `remote-history` Keychain item
+changed at 10:13:30, its first change since 04:24:43. Afterwards Messages was running
+and visible on the Mac, which may be the lock prompt in front of it; not checked.
+
+Not tried: locking one app from the watch, the complication on a face, the watch on
+cellular or away from the phone, the haptics, and a Mac with the watch removed.
 
 ### 4. Alerts
 
