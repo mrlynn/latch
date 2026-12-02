@@ -122,9 +122,8 @@ final class RemoteLockModel: ObservableObject {
     /// The Mac's list of apps, if it has sent one.
     func refresh(_ mac: PairedMac) async {
         guard let record = try? await impatiently({ try await $0.record(for: RemoteCloud.statusID(mac.id)) }),
-              let status = RemoteCloud.status(record), status.isFrom(macID: mac.id, macKey: mac.macKey),
-              // An old one put back must not replace a newer one.
-              status.issued >= statuses[mac.id]?.issued ?? 0 else { return }
+              let status = RemoteCloud.status(record),
+              status.replaces(statuses[mac.id], macID: mac.id, macKey: mac.macKey) else { return }
         statuses[mac.id] = status
     }
 

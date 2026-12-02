@@ -21,7 +21,8 @@ Apple approves the build.
    (`~/code/latch-web`).
 5. Build 3 failed processing (error 90626): an App Intent description cannot contain
    "mac". Uploading succeeds first, so check the status in TestFlight afterwards.
-6. Raise `CURRENT_PROJECT_VERSION` before each upload. Builds expire after 90 days.
+6. Raise `CURRENT_PROJECT_VERSION` in `project.yml`'s `remoteVersion` group before each
+   upload; it covers the watch app too. Builds expire after 90 days.
 
 ## Your declarations
 
