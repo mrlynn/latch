@@ -9,7 +9,7 @@ on:
 jobs:
   swift-test:
     name: SwiftPM build & test
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: swift test
@@ -17,7 +17,7 @@ jobs:
 
   xcode-remote:
     name: LatchRemote (xcodebuild)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install xcodegen
@@ -34,7 +34,7 @@ jobs:
 
   xcode-latch:
     name: Latch (xcodebuild, verify)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install xcodegen
