@@ -94,6 +94,7 @@ targets:
       - Sources/Latch/Shared/LatchAlert.swift
       - Sources/Latch/Shared/WatchLink.swift
       - Sources/LatchRemote/RemoteLockModel.swift
+      - Sources/LatchRemote/AlertNotifications.swift
     dependencies:
       - target: LatchComplication
     settings:

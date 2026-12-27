@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		05FF541F318F172F095AA040 /* LogWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D0E6F69DD61D3A24849237 /* LogWindowController.swift */; };
+		06E0A150BFA65A0B549CC228 /* AlertNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D4210DBF060E00860B8B9B /* AlertNotifications.swift */; };
 		08B149DF4263AF7A72A8197D /* PhoneUnlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CCEC1AC1EB01F3656AB13E /* PhoneUnlock.swift */; };
 		0C10B8F3E17771DC8227CC65 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8753AFE89AE8ECAA7B5CA16 /* SettingsView.swift */; };
 		12D5E9E3A35CD40C418887E2 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = FD4E793C537655B78617B4A9 /* Localizable.strings */; };
@@ -30,6 +31,7 @@
 		4519679D44BBDD0E11582EA5 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6DF1EA987D92D9D3F8701C0 /* WatchLink.swift */; };
 		4A94B2951DF8C00055B0C3D3 /* PhoneSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 422C55F3221AE8B1F29CD4B3 /* PhoneSettingsView.swift */; };
 		4E4D42E219247FEB16CF2877 /* SecurityEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A416A149FD24EEC5D9939DF /* SecurityEvents.swift */; };
+		507F426F92CEB9A09EE4F5BE /* AlertNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D4210DBF060E00860B8B9B /* AlertNotifications.swift */; };
 		513C1A7010A8EE1DC96457D9 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D72505D68DD4C6EA49F5C3D /* SettingsWindowController.swift */; };
 		58A36578B6667583938D0CDC /* Latch.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 29F02C388D1EDBD91A0E7FB6 /* Latch.xcassets */; };
 		5E9E4EBBB45BEAF6A470B47D /* PhoneKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF16DFB73463F76A2971FBE /* PhoneKeys.swift */; };
@@ -160,6 +162,7 @@
 		444EBC0C1FE4F210F02FBBCB /* ActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLog.swift; sourceTree = "<group>"; };
 		4CB91B5E5A4AA528B5D88471 /* LatchWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LatchWatchApp.swift; sourceTree = "<group>"; };
 		4E323CCB565771CEC5C61453 /* RemoteCommandReceiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteCommandReceiver.swift; sourceTree = "<group>"; };
+		51D4210DBF060E00860B8B9B /* AlertNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertNotifications.swift; sourceTree = "<group>"; };
 		557C27E3B3FA221D8F8A9F76 /* WatchSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSync.swift; sourceTree = "<group>"; };
 		55FC44372941D82063AD6A20 /* LatchRemote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LatchRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		56E0E82F611EBB03C37378CD /* make-app-bundle.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "make-app-bundle.sh"; sourceTree = "<group>"; };
@@ -375,6 +378,7 @@
 		E9A5B64099C97BD61267A995 /* LatchRemote */ = {
 			isa = PBXGroup;
 			children = (
+				51D4210DBF060E00860B8B9B /* AlertNotifications.swift */,
 				C75328597CDC7250D58D19B3 /* AlertsModel.swift */,
 				0C957A04EB11F2790D2A48FA /* AlertsView.swift */,
 				889EFB714199B76B4BB48B61 /* LatchRemoteApp.swift */,
@@ -566,6 +570,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				06E0A150BFA65A0B549CC228 /* AlertNotifications.swift in Sources */,
 				A4AE81E7397CE9ACB34F7019 /* LatchAlert.swift in Sources */,
 				30D70EC4ED517418152166A2 /* LatchWatchApp.swift in Sources */,
 				2B5705A0FA5D46C9C282C0DC /* MacViews.swift in Sources */,
@@ -633,6 +638,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				507F426F92CEB9A09EE4F5BE /* AlertNotifications.swift in Sources */,
 				F46C634225C8F2DEF88C9303 /* AlertsModel.swift in Sources */,
 				7D0D357732A98EEB2FDDF666 /* AlertsView.swift in Sources */,
 				EB825438B77C1B3D45FFCFA7 /* LatchAlert.swift in Sources */,

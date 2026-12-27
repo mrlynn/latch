@@ -99,6 +99,7 @@ final class RemoteLockModel: ObservableObject {
     /// For when there is only a little time, in the background. The command
     /// is already on its way if this returns `.waiting`.
     func lockAndWait(_ target: Target, limit: Duration) async -> State {
+        ActionTrail.note("lockAndWait: Mac known \(findMac(target.macID) != nil)")
         guard let mac = findMac(target.macID) else {
             return .failed("\(Self.device) is not paired with that Mac.")
         }
@@ -137,6 +138,7 @@ final class RemoteLockModel: ObservableObject {
             states[target] = .sending
             tasks[target] = Task { await run(command, mac, target, send) }
         } catch {
+            ActionTrail.note("could not make the command: \(error.localizedDescription)")
             states[target] = .failed(error.localizedDescription)
         }
     }
@@ -158,6 +160,7 @@ final class RemoteLockModel: ObservableObject {
             states[target] = .waiting
             try await wait(for: command, mac, target)
         } catch {
+            ActionTrail.note("send failed: \(error.localizedDescription)")
             guard !Task.isCancelled else { return }
             states[target] = .failed("Could not send it: \(error.localizedDescription) Try again.")
         }
