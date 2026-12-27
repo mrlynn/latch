@@ -2,8 +2,9 @@
 
 What goes into App Store Connect. On 2026-12-01 the test information was saved and build
 4 was added to the external group Beta Testers and submitted for Beta App Review, with
-"Sign-in required" off. The group has no testers yet: add them, or a public link, once
-Apple approves the build.
+"Sign-in required" off. Apple approved it on 2026-12-02, and the group got a public link,
+open to anyone with no tester limit: https://testflight.apple.com/join/XW2S64Dp. Change
+or turn it off under Manage, next to Public Link, in the group.
 
 - Privacy policy: https://applatch.app/privacy
 - Marketing: https://applatch.app. The beta description and review notes link to
