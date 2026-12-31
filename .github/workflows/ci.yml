@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  swift-test:
+    name: SwiftPM build & test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test
+        run: swift test
+
+  xcode-remote:
+    name: LatchRemote (xcodebuild)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install xcodegen
+        run: brew install xcodegen
+      - name: Regenerate project
+        run: xcodegen generate
+      - name: Build LatchRemote (simulator, no signing)
+        run: |
+          xcodebuild build \
+            -project Latch.xcodeproj \
+            -scheme LatchRemote \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+
+  xcode-latch:
+    name: Latch (xcodebuild, verify)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install xcodegen
+        run: brew install xcodegen
+      - name: Regenerate project
+        run: xcodegen generate
+      - name: Build Latch (no signing)
+        run: |
+          xcodebuild build \
+            -project Latch.xcodeproj \
+            -scheme Latch \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO
